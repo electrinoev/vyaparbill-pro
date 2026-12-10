@@ -9,16 +9,16 @@ from datetime import date, datetime, timedelta
 from urllib.parse import quote
 
 # =====================================================================
-#  SETTINGS  (build karne se pehle ye 3 cheezein badal lena)
+#  SETTINGS  (Update these 3 values before building)
 # =====================================================================
 APP_NAME = "VyaparBill Pro"
-SELLER_WHATSAPP = "918941875809"     # <-- apna WhatsApp number (country code ke saath, bina +)
-PRO_PRICE_TEXT = "Rs 999 (6 mahine)"  # <-- apna price
-LICENSE_MONTHS = 6                   # key kitne mahine chalegi (activate karne ke din se)
-RENEW_WINDOW_DAYS = 30               # expiry se itne din pehle renew allowed
-VERIFY_URL = ""                      # optional: apna server URL (neeche online_verify dekho). Khali = offline
-SECRET = b"CHANGE-THIS-SECRET-BEFORE-BUILD-2026"   # <-- apna lamba secret; keys isi se bante hain
-FREE_BILL_LIMIT = 15                 # free version me max bills (0 = unlimited)
+SELLER_WHATSAPP = "918941875809"     # <-- WhatsApp number with country code, without +
+PRO_PRICE_TEXT = "Rs 999 (6 Months)" # <-- Price text
+LICENSE_MONTHS = 6                   # License validity in months from activation
+RENEW_WINDOW_DAYS = 30               # Days before expiry when renewal is allowed
+VERIFY_URL = ""                      # Optional server URL for online verification
+SECRET = b"RAHUL-THIS-SECRET-CODE-BUILD-2026"   # <-- Change secret before build
+FREE_BILL_LIMIT = 15                 # Max bills in free version (0 = unlimited)
 
 # =====================================================================
 #  LICENSE (HMAC based)   key format: VPRO-XXXX-XXXX-XXXX
@@ -38,12 +38,11 @@ def make_key(seed):
     return "VPRO-%s-%s-%s" % (g1, g2, _sig("VPRO" + g1 + g2))
 
 
-ALLOW_TEST_KEYS = False     # sirf testing me True karo; bechne wali build me False hi rakho
-TEST_KEYS = ["VPRO-TEST-7777-AAAA", "VPRO-TEST-8888-BBBB"]   # testing ke liye 2 keys
+ALLOW_TEST_KEYS = False
+TEST_KEYS = ["VPRO-TEST-7777-AAAA", "VPRO-TEST-8888-BBBB"]
 
 
 def norm_key(key):
-    """Space / dash / chhota-bada akshar sab theek kar deta hai."""
     k = re.sub(r"[^A-Z0-9]", "", str(key).upper())
     if len(k) == 16 and k.startswith("VPRO"):
         return "VPRO-%s-%s-%s" % (k[4:8], k[8:12], k[12:16])
@@ -63,9 +62,6 @@ def check_key(key):
 
 
 def online_verify(key):
-    """Optional online check. VERIFY_URL khali ho to hamesha True (offline).
-    URL set ho to  GET VERIFY_URL?key=<KEY>  ka jawab JSON hona chahiye:  {"valid": true}  ya  {"valid": false}
-    Internet na ho / server na mile to key ko valid maana jata hai (offline user atke nahi)."""
     if not VERIFY_URL:
         return True
     try:
@@ -82,12 +78,335 @@ if __name__ == "__main__" and len(sys.argv) > 2 and sys.argv[1] == "checkkey":
 
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "genkey":
     if SECRET.startswith(b"CHANGE-THIS"):
-        print("WARNING: SECRET abhi default hai - pehle badlo, warna koi bhi key bana lega!")
+        print("WARNING: SECRET is still default - change it before release!")
     n = int(sys.argv[2]) if len(sys.argv) > 2 else 5
     import time
     for i in range(n):
         print(make_key("%s-%s" % (time.time(), i)))
     sys.exit(0)
+
+# =====================================================================
+#  TRANSLATIONS  (Pure English & Pure Hindi - No Hinglish)
+# =====================================================================
+STRINGS = {
+    "en": {
+        "dashboard": "Dashboard",
+        "create_bill": "Create Bill / POS",
+        "bills_list": "Bills & Invoices",
+        "inventory": "Inventory & HSN",
+        "warranty": "Warranty Tracker",
+        "khata": "Parties / Ledger",
+        "expenses": "Expenses",
+        "reports": "GST & Reports",
+        "firms": "Manage Firms",
+        "license": "Upgrade / Access Key",
+        "menu": "MENU",
+        "navigation": "Navigation",
+        "free_banner": "[b]FREE Version[/b]: Dashboard, Bill Creation, and Bills List are free.\nUpgrade to Pro for GST, Inventory, Warranty, Ledger, and Reports.",
+        "upgrade_btn": "Upgrade to Pro / Enter Access Key",
+        "pro_expiring": "[color=#c0392b][b]Pro expires in %d days (%s). Please renew.[/b][/color]",
+        "today_sale": "Today's Sale",
+        "month_sale": "This Month's Sale",
+        "total_due": "Total Due",
+        "bills_count": "Bills Created",
+        "bills_free_limit": "Bills (Free Limit)",
+        "month_exp": "Monthly Expense",
+        "low_stock": "Low Stock Items",
+        "last_7_days": "[b]Last 7 Days[/b]  (Blue = Sale%s)",
+        "red_exp": ", Red = Expense",
+        "edit_shop": "Edit Shop Details (Name, Phone, Address)",
+        "bill_type": "Bill Type",
+        "bill_edit": "EDIT BILL: ",
+        "firm": "Firm",
+        "inv_no_lbl": "Invoice / Bill Number (Edit to set starting series)",
+        "inv_no_hint": "Auto or Manual (e.g. 1 or INV-0001)",
+        "bill_date": "Bill Date",
+        "customer": "Customer Details",
+        "walkin_cust": "-- New / Walk-in Customer --",
+        "cust_name": "Customer Name",
+        "phone": "Phone Number",
+        "cust_gstin": "Customer GSTIN (Optional)",
+        "cust_addr": "Customer Address",
+        "place_supply": "Place of Supply (State)",
+        "items": "Items",
+        "item_name": "Item Name",
+        "hsn_sac": "HSN/SAC",
+        "qty": "Qty",
+        "rate": "Rate",
+        "disc_pct": "Disc%",
+        "serial_no": "Serial / IMEI Number",
+        "amount_gst": "Amount\n(Incl. GST)",
+        "add_manual": "+ Add Item Manually",
+        "add_inv": "+ From Inventory",
+        "extra_charges": "Extra Charges (Packing / Transport) Rs",
+        "paid_hint": "Amount Paid (Leave blank = Fully Paid)",
+        "edit_pay_note": "To modify payments, click [b]Payment[/b] on the Bills list.\nBalance due updates automatically.",
+        "update_bill": "UPDATE BILL",
+        "save_bill": "SAVE BILL & PREVIEW",
+        "sub_total": "Sub-total",
+        "discount": "Discount",
+        "taxable": "Taxable Value",
+        "extra": "Extra Charges",
+        "round_off": "Round-off",
+        "total": "TOTAL",
+        "excess_paid": "[color=#c0392b][b]EXCESS PAID: Return Rs %.2f[/b][/color]",
+        "due_credit": "[color=#d35400][b]Balance Due (Credit): Rs %.2f[/b][/color]",
+        "err_no_item": "Please add at least one item with quantity greater than 0.",
+        "err_free_limit": "Free version limit is %d bills",
+        "err_gst_cust": "Customer name is required for a GST Invoice.",
+        "err_dup_no": "Invoice number '%s' already exists for this bill type. Please enter a different number.",
+        "err_due_cust": "Rs %.2f will remain unpaid.\nPlease enter the customer's name for credit billing, or collect full payment.",
+        "excess_title": "Excess Payment Received",
+        "excess_msg": "[b][color=#c0392b]Customer paid EXCESS amount![/color][/b]\nBill Total: Rs %.2f\nReceived: Rs %.2f\n[b]Change to Return: Rs %.2f[/b]",
+        "return_change": "Returned Rs %.2f Change",
+        "keep_advance": "Keep as Advance in Ledger",
+        "cancel_edit_paid": "Cancel - Edit Paid Amount",
+        "short_title": "Partial Payment Received",
+        "short_msg": "[b][color=#d35400]Partial payment received![/color][/b]\nBill Total: Rs %.2f\nReceived: Rs %.2f\n[b]Balance Due: Rs %.2f[/b]\nCustomer: %s",
+        "save_credit": "Yes, Save Balance as Credit",
+        "go_back": "Go Back (Edit Amount)",
+        "bill_saved": "[b]Bill %s saved successfully![/b]",
+        "view_a4": "Full Page Preview (A4)",
+        "view_80mm": "80mm Thermal Receipt",
+        "share_wa": "Share via WhatsApp / Text",
+        "new_bill": "Create New Bill",
+        "search_bills": "Search: Bill No / Customer / Phone",
+        "all_bills": "All Bills",
+        "due_bills": "Unpaid / Due",
+        "paid_bills": "Fully Paid",
+        "total_due_lbl": "Total Due",
+        "from_date": "From: Select Date",
+        "to_date": "To: Select Date",
+        "received_lbl": "Paid",
+        "due_lbl": "DUE",
+        "fully_paid": "Fully Paid",
+        "view_btn": "Preview",
+        "pay_btn": "Payment",
+        "edit_btn": "Edit",
+        "del_btn": "Delete",
+        "repeat_btn": "Repeat",
+        "del_bill_q": "Delete bill %s?",
+        "no_bills": "No bills found.",
+        "load_more": "Load More (%d more)",
+        "search_item": "Search item...",
+        "add_btn": "+ Add",
+        "inv_empty": "Inventory is empty. Please add items in Inventory first.",
+        "select_item": "Select Item",
+        "item_saved": "Item saved.",
+        "name_req": "Name is required.",
+        "search_war": "Search: Serial / IMEI / Item / Customer",
+        "no_war": "No warranty items found. Select a warranty period when creating a bill.",
+        "to_receive": "To Receive",
+        "to_pay": "To Pay",
+        "settled": "Account Settled",
+        "new_party": "+ New Party",
+        "jama_btn": "Receive",
+        "udhaar_btn": "Credit",
+        "hist_btn": "History",
+        "month_exp_lbl": "This Month's Expenses",
+        "add_exp": "+ Add Expense",
+        "new_exp": "New Expense",
+        "exp_title_lbl": "Expense Title (Rent / Electricity / Tea...)",
+        "amount_lbl": "Amount (Rs)",
+        "note_lbl": "Note (Optional)",
+        "export_csv": "Export CSV (GSTR-1, HSN, Bills, Stock, Ledger)",
+        "db_backup": "Create Database Backup",
+        "new_firm": "+ New Firm",
+        "active_lbl": "(ACTIVE)",
+        "use_btn": "Use",
+        "ok": "OK",
+        "cancel": "Cancel",
+        "yes": "Yes",
+        "close": "Close",
+        "save": "Save",
+        "print_btn": "Print",
+        "pdf_save": "Save PDF",
+        "share_btn": "Share",
+        "pay_plus": "Payment +",
+        "select_date": "Select Date: Day / Month / Year",
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "clear_date": "Clear Date (Show All)",
+        "pro_feature": "PRO Feature",
+        "upsell_msg": "[b]%s[/b]\nThis is a PRO feature. Enter an Access Key to unlock.",
+        "enter_key": "Enter Access Key",
+        "buy_key": "Buy Key (WhatsApp)",
+        "later": "Later",
+        "cash_cust": "Cash Customer",
+        "pay_record": "PAYMENT RECORD",
+        "no_pay_yet": "No payments recorded yet.",
+        "total_received": "Total Received",
+        "rem_due": "BALANCE DUE",
+        "change_ret": "Change Returned",
+        "auth_sign": "Authorised Signatory",
+        "default_terms": "Thank you! Visit again.",
+    },
+    "hi": {
+        "dashboard": "मुख्य पृष्ठ",
+        "create_bill": "नया बिल बनाएं",
+        "bills_list": "सभी बिल और रसीदें",
+        "inventory": "स्टॉक और सामान",
+        "warranty": "वारंटी विवरण",
+        "khata": "ग्राहक और बहीखाता",
+        "expenses": "दैनिक खर्च",
+        "reports": "जीएसटी और रिपोर्ट",
+        "firms": "फर्म प्रबंधन",
+        "license": "प्रो सदस्यता / कुंजी",
+        "menu": "मेनू",
+        "navigation": "विकल्प सूची",
+        "free_banner": "[b]निःशुल्क संस्करण[/b]: मुख्य पृष्ठ, बिल बनाना और बिल सूची निःशुल्क हैं।\nजीएसटी, स्टॉक, वारंटी, बहीखाता और रिपोर्ट के लिए प्रो कुंजी प्राप्त करें।",
+        "upgrade_btn": "प्रो संस्करण लें / कुंजी दर्ज करें",
+        "pro_expiring": "[color=#c0392b][b]प्रो सदस्यता %d दिनों में समाप्त होगी (%s)। कृपया नवीनीकरण करें।[/b][/color]",
+        "today_sale": "आज की बिक्री",
+        "month_sale": "इस माह की बिक्री",
+        "total_due": "कुल बकाया राशि",
+        "bills_count": "कुल बने बिल",
+        "bills_free_limit": "बिल (निःशुल्क सीमा)",
+        "month_exp": "इस माह का खर्च",
+        "low_stock": "कम स्टॉक वाले सामान",
+        "last_7_days": "[b]पिछले 7 दिन[/b]  (नीला = बिक्री%s)",
+        "red_exp": ", लाल = खर्च",
+        "edit_shop": "दुकान का विवरण बदलें (नाम, फ़ोन, पता)",
+        "bill_type": "बिल का प्रकार",
+        "bill_edit": "बिल सुधारें: ",
+        "firm": "फर्म",
+        "inv_no_lbl": "इनवॉइस / बिल संख्या (स्वयं बदलने पर आगे इसी क्रम से चलेगा)",
+        "inv_no_hint": "स्वतः या स्वयं दर्ज करें (जैसे 1 या INV-0001)",
+        "bill_date": "बिल की तिथि",
+        "customer": "ग्राहक का विवरण",
+        "walkin_cust": "-- नया / सामान्य ग्राहक --",
+        "cust_name": "ग्राहक का नाम",
+        "phone": "मोबाइल नंबर",
+        "cust_gstin": "ग्राहक जीएसटी नंबर (वैकल्पिक)",
+        "cust_addr": "ग्राहक का पता",
+        "place_supply": "आपूर्ति का स्थान (राज्य)",
+        "items": "सामान विवरण",
+        "item_name": "सामान का नाम",
+        "hsn_sac": "एचएसएन कोड",
+        "qty": "मात्रा",
+        "rate": "दर",
+        "disc_pct": "छूट%",
+        "serial_no": "सीरियल / आईएमईआई नंबर",
+        "amount_gst": "कुल राशि\n(जीएसटी सहित)",
+        "add_manual": "+ नया सामान जोड़ें",
+        "add_inv": "+ स्टॉक से चुनें",
+        "extra_charges": "अतिरिक्त शुल्क (पैकिंग / भाड़ा) रु.",
+        "paid_hint": "प्राप्त राशि (खाली छोड़ने पर पूरा भुगतान माना जाएगा)",
+        "edit_pay_note": "भुगतान बदलने के लिए बिल सूची में [b]भुगतान[/b] बटन दबाएं।\nबकाया राशि स्वतः अपडेट हो जाएगी।",
+        "update_bill": "बिल अपडेट करें",
+        "save_bill": "बिल सुरक्षित करें और देखें",
+        "sub_total": "उप-योग",
+        "discount": "छूट",
+        "taxable": "कर योग्य राशि",
+        "extra": "अतिरिक्त शुल्क",
+        "round_off": "पूर्णांकन",
+        "total": "कुल योग",
+        "excess_paid": "[color=#c0392b][b]अतिरिक्त राशि प्राप्त: रु. %.2f वापस लौटाएं[/b][/color]",
+        "due_credit": "[color=#d35400][b]बकाया राशि (उधार): रु. %.2f[/b][/color]",
+        "err_no_item": "कृपया कम से कम एक सामान जोड़ें जिसकी मात्रा 0 से अधिक हो।",
+        "err_free_limit": "निःशुल्क संस्करण में अधिकतम %d बिल ही बनाए जा सकते हैं",
+        "err_gst_cust": "जीएसटी इनवॉइस के लिए ग्राहक का नाम अनिवार्य है।",
+        "err_dup_no": "इनवॉइस संख्या '%s' पहले से मौजूद है। कृपया दूसरी संख्या दर्ज करें।",
+        "err_due_cust": "रु. %.2f बकाया रहेगा।\nउधार बिल के लिए ग्राहक का नाम दर्ज करें, या पूरा भुगतान लें।",
+        "excess_title": "अतिरिक्त भुगतान प्राप्त",
+        "excess_msg": "[b][color=#c0392b]ग्राहक ने बिल से अधिक राशि दी है![/color][/b]\nकुल बिल: रु. %.2f\nप्राप्त राशि: रु. %.2f\n[b]वापस लौटाने योग्य राशि: रु. %.2f[/b]",
+        "return_change": "रु. %.2f वापस लौटा दिए",
+        "keep_advance": "अग्रिम (जमा) खाते में रखें",
+        "cancel_edit_paid": "रद्द करें - प्राप्त राशि बदलें",
+        "short_title": "आंशिक भुगतान प्राप्त",
+        "short_msg": "[b][color=#d35400]बिल से कम राशि प्राप्त हुई है![/color][/b]\nकुल बिल: रु. %.2f\nप्राप्त राशि: रु. %.2f\n[b]शेष बकाया राशि: रु. %.2f[/b]\nग्राहक: %s",
+        "save_credit": "हाँ, बकाया राशि उधार में सुरक्षित करें",
+        "go_back": "वापस जाएं (राशि सुधारें)",
+        "bill_saved": "[b]बिल %s सफलतापूर्वक सुरक्षित हो गया![/b]",
+        "view_a4": "पूर्ण पृष्ठ पूर्वावलोकन (A4)",
+        "view_80mm": "80mm थर्मल रसीद",
+        "share_wa": "व्हाट्सएप / संदेश भेजें",
+        "new_bill": "नया बिल बनाएं",
+        "search_bills": "खोजें: बिल संख्या / ग्राहक / फ़ोन",
+        "all_bills": "सभी बिल",
+        "due_bills": "बकाया बिल",
+        "paid_bills": "पूर्ण भुगतान",
+        "total_due_lbl": "कुल बकाया",
+        "from_date": "तिथि से चुनें",
+        "to_date": "तिथि तक चुनें",
+        "received_lbl": "प्राप्त",
+        "due_lbl": "बकाया",
+        "fully_paid": "पूर्ण भुगतान",
+        "view_btn": "देखें",
+        "pay_btn": "भुगतान",
+        "edit_btn": "सुधारें",
+        "del_btn": "हटाएं",
+        "repeat_btn": "दोहराएं",
+        "del_bill_q": "क्या आप बिल %s को हटाना चाहते हैं?",
+        "no_bills": "कोई बिल नहीं मिला।",
+        "load_more": "और दिखाएं (%d और)",
+        "search_item": "सामान खोजें...",
+        "add_btn": "+ जोड़ें",
+        "inv_empty": "स्टॉक खाली है। कृपया पहले स्टॉक में सामान जोड़ें।",
+        "select_item": "सामान चुनें",
+        "item_saved": "सामान सुरक्षित हो गया।",
+        "name_req": "नाम दर्ज करना अनिवार्य है।",
+        "search_war": "खोजें: सीरियल / आईएमईआई / सामान / ग्राहक",
+        "no_war": "कोई वारंटी वाला सामान नहीं मिला। बिल बनाते समय वारंटी चुनें।",
+        "to_receive": "लेना है",
+        "to_pay": "देना है",
+        "settled": "हिसाब बराबर",
+        "new_party": "+ नया खाता",
+        "jama_btn": "जमा",
+        "udhaar_btn": "उधार",
+        "hist_btn": "विवरण",
+        "month_exp_lbl": "इस माह का कुल खर्च",
+        "add_exp": "+ नया खर्च जोड़ें",
+        "new_exp": "नया खर्च",
+        "exp_title_lbl": "खर्च का विवरण (किराया / बिजली / चाय...)",
+        "amount_lbl": "राशि (रु.)",
+        "note_lbl": "टिप्पणी (वैकल्पिक)",
+        "export_csv": "सीएसवी निर्यात (GSTR-1, HSN, बिल, स्टॉक, खाता)",
+        "db_backup": "डेटाबेस बैकअप लें",
+        "new_firm": "+ नई फर्म जोड़ें",
+        "active_lbl": "(सक्रिय)",
+        "use_btn": "चुनें",
+        "ok": "ठीक है",
+        "cancel": "रद्द करें",
+        "yes": "हाँ",
+        "close": "बंद करें",
+        "save": "सुरक्षित करें",
+        "print_btn": "प्रिंट करें",
+        "pdf_save": "पीडीएफ सुरक्षित करें",
+        "share_btn": "साझा करें",
+        "pay_plus": "भुगतान +",
+        "select_date": "तिथि चुनें: दिन / माह / वर्ष",
+        "today": "आज",
+        "yesterday": "कल",
+        "clear_date": "तिथि हटाएं (सभी दिखाएं)",
+        "pro_feature": "प्रो सुविधा",
+        "upsell_msg": "[b]%s[/b]\nयह एक प्रो सुविधा है। इसे खोलने के लिए एक्सेस कुंजी दर्ज करें।",
+        "enter_key": "एक्सेस कुंजी दर्ज करें",
+        "buy_key": "कुंजी खरीदें (व्हाट्सएप)",
+        "later": "बाद में",
+        "cash_cust": "नकद ग्राहक",
+        "pay_record": "भुगतान विवरण",
+        "no_pay_yet": "अभी तक कोई भुगतान दर्ज नहीं है।",
+        "total_received": "कुल प्राप्त राशि",
+        "rem_due": "शेष बकाया राशि",
+        "change_ret": "वापस लौटाई गई राशि",
+        "auth_sign": "अधिकृत हस्ताक्षरकर्ता",
+        "default_terms": "धन्यवाद! पुनः पधारें।",
+    }
+}
+
+LANG = "en"
+
+
+def tr(key, *args):
+    txt = STRINGS.get(LANG, STRINGS["en"]).get(key, STRINGS["en"].get(key, key))
+    if args:
+        try:
+            return txt % args
+        except Exception:
+            return txt
+    return txt
+
 
 # =====================================================================
 #  PURE LOGIC  (numbers, DB, billing, reports, PDF)
@@ -98,13 +417,21 @@ STATES = ["Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh
           "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal", "Delhi", "Jammu & Kashmir", "Ladakh",
           "Chandigarh", "Puducherry", "Andaman & Nicobar", "Dadra & Nagar Haveli and Daman & Diu", "Lakshadweep"]
 KINDS = ["Cash Memo", "GST Invoice", "Estimate", "Challan"]
-KIND_LABEL = {"Cash Memo": "Cash Memo / Non-GST Bill", "GST Invoice": "GST Tax Invoice",
-              "Estimate": "Estimate / Quotation", "Challan": "Delivery Challan"}
+KIND_LABEL = {
+    "en": {"Cash Memo": "Cash Memo / Non-GST Bill", "GST Invoice": "GST Tax Invoice",
+           "Estimate": "Estimate / Quotation", "Challan": "Delivery Challan"},
+    "hi": {"Cash Memo": "नकद रसीद / गैर-जीएसटी बिल", "GST Invoice": "जीएसटी कर इनवॉइस",
+           "Estimate": "अनुमान / कोटेशन", "Challan": "डिलीवरी चालान"}
+}
 PAY_MODES = ["Cash", "UPI", "Card", "Bank", "Credit / Udhaar"]
 GST_OPTS = ["GST 0%", "GST 5%", "GST 12%", "GST 18%", "GST 28%"]
 WAR_OPTS = ["No Warranty", "3 Months", "6 Months", "12 Months", "18 Months", "24 Months", "36 Months"]
 UNITS = ["Pcs", "Kg", "Gm", "Ltr", "Mtr", "Box", "Set", "Pair", "Dozen", "Nos"]
 SALE_KINDS = "('GST Invoice','Cash Memo')"
+
+
+def get_kind_label(k):
+    return KIND_LABEL.get(LANG, KIND_LABEL["en"]).get(k, k)
 
 
 def num(s, default=0.0):
@@ -172,7 +499,6 @@ def inr_words(n):
 
 
 def calc_lines(lines, taxed, inter, extra=0.0):
-    """lines: dicts with qty, rate, disc, gst. Returns (calculated_lines, totals)."""
     out = []
     t = dict(sub=0.0, disc=0.0, taxable=0.0, cgst=0.0, sgst=0.0, igst=0.0)
     for l in lines:
@@ -199,6 +525,27 @@ def calc_lines(lines, taxed, inter, extra=0.0):
     t["total"] = float(round(raw))
     t["roundoff"] = round(t["total"] - raw, 2)
     return out, t
+
+
+def parse_invoice_input(manual_str, default_prefix, next_seq):
+    """
+    Parses user-entered invoice number and returns (seq, formatted_no).
+    - If user leaves blank -> uses (next_seq, "PREFIX-0001")
+    - If user types "1" -> uses (1, "PREFIX-0001") so next becomes 2, 3...
+    - If user types "INV-0005" or "A-12" -> extracts trailing digits (5 or 12) for seq,
+      and preserves exact string or pads appropriately.
+    """
+    s = str(manual_str or "").strip()
+    if not s:
+        return next_seq, "%s-%04d" % (default_prefix, next_seq)
+    if s.isdigit():
+        seq_val = int(s)
+        return seq_val, "%s-%04d" % (default_prefix, seq_val)
+    m = re.search(r"(\d+)$", s)
+    if m:
+        seq_val = int(m.group(1))
+        return seq_val, s
+    return next_seq, s
 
 
 SCHEMA = """
@@ -243,8 +590,7 @@ class DB:
             self.c.execute("ALTER TABLE bills ADD COLUMN refund REAL DEFAULT 0")
         except Exception:
             pass
-        # purane bills ka paid amount payment record me daalo (ek baar)
-        self.c.execute("INSERT INTO payments(bill_id,d,amount,mode,note) SELECT id,d,paid,'Cash','Bill ke waqt' "
+        self.c.execute("INSERT INTO payments(bill_id,d,amount,mode,note) SELECT id,d,paid,'Cash','At time of billing' "
                        "FROM bills WHERE paid>0 AND id NOT IN (SELECT bill_id FROM payments)")
         self.c.commit()
         if not self.val("SELECT COUNT(*) FROM firms"):
@@ -275,8 +621,20 @@ class DB:
         self.x("INSERT OR REPLACE INTO kv(k,v) VALUES(?,?)", (k, str(v)))
 
 
-def create_bill(db, firm, kind, cust, lines, extra, mode, paid_txt, party_id, pro, refund_mode="return", bdate=None):
-    """Saves bill, items, stock and khata. Returns (bill_id, bill_no)."""
+def get_next_bill_info(db, firm, kind):
+    """Determines next sequential number based on the most recently created bill of that kind."""
+    prefix = {"GST Invoice": firm.get("prefix") or "INV", "Cash Memo": "CM", "Estimate": "EST", "Challan": "DC"}[kind]
+    last = db.row("SELECT seq FROM bills WHERE firm_id=? AND kind=? ORDER BY id DESC LIMIT 1", (firm["id"], kind))
+    if last and last["seq"] is not None:
+        next_seq = int(last["seq"]) + 1
+    else:
+        mx = db.val("SELECT COALESCE(MAX(seq),0) FROM bills WHERE firm_id=? AND kind=?", (firm["id"], kind)) or 0
+        next_seq = int(mx) + 1
+    return prefix, next_seq, "%s-%04d" % (prefix, next_seq)
+
+
+def create_bill(db, firm, kind, cust, lines, extra, mode, paid_txt, party_id, pro, refund_mode="return", bdate=None, manual_no=""):
+    """Saves bill, items, stock and ledger. Supports manual invoice number with auto-series continuation."""
     taxed = bool(firm["gst_on"]) and kind in ("GST Invoice", "Estimate")
     inter = bool(cust.get("state")) and cust.get("state") != firm.get("state")
     cl, t = calc_lines(lines, taxed, inter, extra)
@@ -293,9 +651,14 @@ def create_bill(db, firm, kind, cust, lines, extra, mode, paid_txt, party_id, pr
     advance = 0.0
     if refund > 0 and refund_mode == "advance" and pro and cust.get("name"):
         advance, refund = refund, 0.0
-    prefix = {"GST Invoice": firm.get("prefix") or "INV", "Cash Memo": "CM", "Estimate": "EST", "Challan": "DC"}[kind]
-    seq = (db.val("SELECT COALESCE(MAX(seq),0) FROM bills WHERE firm_id=? AND kind=?", (firm["id"], kind)) or 0) + 1
-    no = "%s-%04d" % (prefix, seq)
+
+    prefix, next_seq, _ = get_next_bill_info(db, firm, kind)
+    seq, no = parse_invoice_input(manual_no, prefix, next_seq)
+
+    # Check duplicate invoice number for same firm & kind
+    if db.val("SELECT 1 FROM bills WHERE firm_id=? AND kind=? AND no=?", (firm["id"], kind, no)):
+        raise ValueError(tr("err_dup_no", no))
+
     today = bdate or date.today().isoformat()
     if pro and kind in ("GST Invoice", "Cash Memo") and cust.get("name") and not party_id and (due > 0 or advance > 0):
         ex = db.row("SELECT id FROM parties WHERE name=? AND phone=?", (cust["name"], cust.get("phone", "")))
@@ -319,7 +682,7 @@ def create_bill(db, firm, kind, cust, lines, extra, mode, paid_txt, party_id, pr
             db.c.execute("UPDATE items SET stock=stock-? WHERE id=?", (l["qty"], l["item_id"]))
     if paid > 0:
         db.c.execute("INSERT INTO payments(bill_id,d,amount,mode,note) VALUES(?,?,?,?,?)",
-                     (bid, today, paid, "Cash" if mode.startswith("Credit") else mode, "Bill ke waqt"))
+                     (bid, today, paid, "Cash" if mode.startswith("Credit") else mode, "At time of billing"))
     if party_id and kind in ("GST Invoice", "Cash Memo"):
         sync_ledger(db, bid)
     if party_id and advance > 0:
@@ -334,7 +697,6 @@ SALE = ("GST Invoice", "Cash Memo")
 
 
 def recompute(db, bid):
-    """payments se bill ka paid / due / refund dobara nikalo."""
     b = db.row("SELECT * FROM bills WHERE id=?", (bid,))
     if not b or b["kind"] not in SALE:
         return
@@ -346,7 +708,6 @@ def recompute(db, bid):
 
 
 def sync_ledger(db, bid):
-    """Party khata: Bill (total) + har payment ek Jama entry."""
     b = db.row("SELECT * FROM bills WHERE id=?", (bid,))
     db.c.execute("DELETE FROM ledger WHERE bill_id=?", (bid,))
     if not b or not b["party_id"] or b["kind"] not in SALE:
@@ -359,15 +720,14 @@ def sync_ledger(db, bid):
 
 
 def add_payment(db, bid, amount, mode="Cash", note="", pdate=None):
-    """Kisht / jama. Error text return karta hai, sahi ho to None."""
     b = db.row("SELECT * FROM bills WHERE id=?", (bid,))
     if not b or b["kind"] not in SALE:
-        return "Is bill par payment nahi li ja sakti."
+        return "Payment cannot be recorded on this bill type." if LANG == "en" else "इस बिल पर भुगतान दर्ज नहीं किया जा सकता।"
     amount = round(num(amount), 2)
     if amount <= 0:
-        return "Amount 0 se zyada daalo."
+        return "Enter an amount greater than 0." if LANG == "en" else "0 से अधिक राशि दर्ज करें।"
     if amount > b["due"] + 0.005:
-        return "Baaki sirf Rs %.2f hai. Isse zyada jama nahi ho sakta." % b["due"]
+        return ("Remaining balance is only Rs %.2f." % b["due"]) if LANG == "en" else ("शेष बकाया केवल रु. %.2f है।" % b["due"])
     db.c.execute("INSERT INTO payments(bill_id,d,amount,mode,note) VALUES(?,?,?,?,?)",
                  (bid, pdate or date.today().isoformat(), amount, mode, note))
     recompute(db, bid)
@@ -386,13 +746,21 @@ def delete_payment(db, pid):
     db.c.commit()
 
 
-def update_bill(db, bid, cust, lines, extra, mode, pro, bdate=None):
-    """Bill edit: customer, items, extra badlo. Payments wahi rehte hain, baaki dobara nikalta hai."""
+def update_bill(db, bid, cust, lines, extra, mode, pro, bdate=None, manual_no=""):
     b = db.row("SELECT * FROM bills WHERE id=?", (bid,))
     firm, kind = json.loads(b["firm_json"]), b["kind"]
     taxed = bool(firm["gst_on"]) and kind in ("GST Invoice", "Estimate")
     inter = bool(cust.get("state")) and cust.get("state") != firm.get("state")
     cl, t = calc_lines(lines, taxed, inter, extra)
+
+    prefix = {"GST Invoice": firm.get("prefix") or "INV", "Cash Memo": "CM", "Estimate": "EST", "Challan": "DC"}[kind]
+    if manual_no and manual_no.strip() != b["no"]:
+        seq, no = parse_invoice_input(manual_no, prefix, b["seq"])
+        if db.val("SELECT 1 FROM bills WHERE firm_id=? AND kind=? AND no=? AND id<>?", (firm["id"], kind, no, bid)):
+            raise ValueError(tr("err_dup_no", no))
+    else:
+        seq, no = b["seq"], b["no"]
+
     if kind != "Estimate":
         for it in db.q("SELECT item_id,qty FROM bill_items WHERE bill_id=? AND item_id IS NOT NULL", (bid,)):
             db.c.execute("UPDATE items SET stock=stock+? WHERE id=?", (it["qty"], it["item_id"]))
@@ -406,14 +774,14 @@ def update_bill(db, bid, cust, lines, extra, mode, pro, bdate=None):
         if l.get("item_id") and kind != "Estimate":
             db.c.execute("UPDATE items SET stock=stock-? WHERE id=?", (l["qty"], l["item_id"]))
     db.c.execute(
-        "UPDATE bills SET cname=?,cphone=?,cgstin=?,caddr=?,cstate=?,sub=?,taxable=?,cgst=?,sgst=?,igst=?,extra=?,"
+        "UPDATE bills SET seq=?,no=?,cname=?,cphone=?,cgstin=?,caddr=?,cstate=?,sub=?,taxable=?,cgst=?,sgst=?,igst=?,extra=?,"
         "roundoff=?,total=?,mode=?,refund=0 WHERE id=?",
-        (cust.get("name", ""), cust.get("phone", ""), cust.get("gstin", ""), cust.get("addr", ""),
+        (seq, no, cust.get("name", ""), cust.get("phone", ""), cust.get("gstin", ""), cust.get("addr", ""),
          cust.get("state", ""), t["sub"], t["taxable"], t["cgst"], t["sgst"], t["igst"], extra, t["roundoff"],
          t["total"], mode, bid))
     if bdate:
         db.c.execute("UPDATE bills SET d=? WHERE id=?", (bdate, bid))
-        db.c.execute("UPDATE payments SET d=? WHERE bill_id=? AND note='Bill ke waqt'", (bdate, bid))
+        db.c.execute("UPDATE payments SET d=? WHERE bill_id=? AND note IN ('At time of billing', 'Bill ke waqt')", (bdate, bid))
     if kind in ("Estimate", "Challan"):
         db.c.execute("UPDATE bills SET paid=0, due=0 WHERE id=?", (bid,))
     else:
@@ -442,7 +810,6 @@ def delete_bill(db, bid):
 
 
 def _today_safe(db):
-    """Phone ki date peeche karke license badhane se bachata hai."""
     t = date.today()
     try:
         last = date.fromisoformat(db.get("last_run") or "2000-01-01")
@@ -456,7 +823,6 @@ def _today_safe(db):
 
 
 def license_status(db):
-    """returns (active, expiry_date or None, days_left)"""
     k = db.get("key")
     if not k or not check_key(k):
         return False, None, 0
@@ -469,15 +835,15 @@ def license_status(db):
 
 
 def activate_license(db, key):
-    """Key lagao. Error text return karta hai, sahi ho to None."""
     k = norm_key(key)
     if not check_key(k):
-        return "Ye key sahi nahi hai.\nTumne daali: %s\nFormat: VPRO-XXXX-XXXX-XXXX" % (k or "(khali)")
+        return ("Invalid access key.\nEntered: %s\nFormat: VPRO-XXXX-XXXX-XXXX" % (k or "(empty)")) if LANG == "en" else (
+            "यह कुंजी सही नहीं है।\nदर्ज कुंजी: %s\nप्रारूप: VPRO-XXXX-XXXX-XXXX" % (k or "(खाली)"))
     used = [x for x in (db.get("used_keys") or "").split(",") if x]
     if k in used and k not in TEST_KEYS:
-        return "Ye key pehle use ho chuki hai (har key sirf 6 mahine ke liye ek baar chalti hai).\nNayi key lo."
+        return "This key has already been used. Please obtain a new key." if LANG == "en" else "यह कुंजी पहले ही उपयोग हो चुकी है। कृपया नई कुंजी प्राप्त करें।"
     if not online_verify(k):
-        return "Ye key verify nahi hui (revoke ho chuki hai)."
+        return "Key verification failed (revoked)." if LANG == "en" else "कुंजी सत्यापित नहीं हो सकी।"
     active, exp, left = license_status(db)
     base = _today_safe(db)
     if active and exp and exp > base:
@@ -491,7 +857,6 @@ def activate_license(db, key):
 
 
 def bills_made(db):
-    """Free limit ke liye: bill delete karne se count kam nahi hota."""
     try:
         n = int(db.get("bills_made", 0) or 0)
     except Exception:
@@ -574,7 +939,6 @@ def party_balances(db):
 
 
 def bill_text(bill, lines, firm, pays=None):
-    """WhatsApp / SMS ke liye plain text bill."""
     gstmode = bool(firm.get("gst_on")) and bill["kind"] in ("GST Invoice", "Estimate")
     inter = (bill["igst"] or 0) > 0
     title = {"GST Invoice": "TAX INVOICE", "Cash Memo": "CASH MEMO", "Estimate": "ESTIMATE",
@@ -611,14 +975,14 @@ def bill_text(bill, lines, firm, pays=None):
     o.append("TOTAL: Rs %.2f" % bill["total"])
     if bill["kind"] in ("GST Invoice", "Cash Memo"):
         if pays:
-            o.append("Payment record:")
+            o.append("Payment Record:")
             for p in pays:
                 o.append("  %s  %s  %.2f" % (p["d"], p["mode"], p["amount"]))
-        o.append("Total Mila: %.2f" % bill["paid"])
+        o.append("Total Received: %.2f" % bill["paid"])
         if bill["due"]:
-            o.append("BAAKI (Due): Rs %.2f" % bill["due"])
+            o.append("BALANCE DUE: Rs %.2f" % bill["due"])
         if bill.get("refund"):
-            o.append("Change returned: %.2f" % bill["refund"])
+            o.append("Change Returned: %.2f" % bill["refund"])
     o.append(inr_words(bill["total"]))
     if firm.get("upi"):
         o.append("UPI: " + firm["upi"])
@@ -627,7 +991,7 @@ def bill_text(bill, lines, firm, pays=None):
 
 
 def bill_html(bill, lines, firm, pays=None, thermal=False):
-    """Print ke liye HTML bill (Hindi naam bhi sahi chhapte hain)."""
+    """Full-page responsive print HTML (A4 & 80mm)."""
     from html import escape
     H = lambda x: escape(str(x if x is not None else ""))
     gstmode = bool(firm.get("gst_on")) and bill["kind"] in ("GST Invoice", "Estimate")
@@ -635,13 +999,23 @@ def bill_html(bill, lines, firm, pays=None, thermal=False):
     sale = bill["kind"] in ("GST Invoice", "Cash Memo")
     title = {"GST Invoice": "TAX INVOICE", "Cash Memo": "CASH MEMO / BILL OF SUPPLY",
              "Estimate": "ESTIMATE / QUOTATION", "Challan": "DELIVERY CHALLAN"}[bill["kind"]]
-    css = ("body{font-family:sans-serif;font-size:FS;margin:6px;color:#111}table{border-collapse:collapse;width:100%}"
-           "td,th{border:1px solid #333;padding:3px 4px;vertical-align:top}th{background:#e8e8ee}.r{text-align:right}"
-           ".c{text-align:center}.nb td{border:none}h2{margin:0;text-align:center}"
-           ".t{background:#eef;text-align:center;font-weight:bold;font-size:14px;padding:5px;border:1px solid #333}"
-           ".s{font-size:10px;color:#444}.due{color:#b00;font-weight:bold;font-size:15px}.ok{color:#080;font-weight:bold}"
-           ).replace("FS", "11px" if thermal else "12px")
-    o = ["<html><head><meta charset='utf-8'><style>", css, "</style></head><body>"]
+    page_css = "@page{size:80mm auto;margin:2mm}" if thermal else "@page{size:A4 portrait;margin:8mm}"
+    body_w = "width:76mm;margin:0 auto;" if thermal else "width:100%;max-width:100%;margin:0;"
+    css = (
+        "%s"
+        "*{box-sizing:border-box}"
+        "html,body{margin:0;padding:0;font-family:sans-serif;font-size:%s;color:#111;%s}"
+        ".wrap{padding:6px;width:100%%}"
+        "table{border-collapse:collapse;width:100%%}"
+        "td,th{border:1px solid #333;padding:4px 6px;vertical-align:top}"
+        "th{background:#e8e8ee}.r{text-align:right}.c{text-align:center}"
+        "h2{margin:0 0 2px 0;text-align:center;font-size:%s}"
+        ".t{background:#eef;text-align:center;font-weight:bold;font-size:%s;padding:6px;border:1px solid #333;margin:6px 0}"
+        ".s{font-size:10px;color:#444}.due{color:#b00;font-weight:bold;font-size:14px}.ok{color:#080;font-weight:bold}"
+        "@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}"
+    ) % (page_css, "11px" if thermal else "12px", body_w, "15px" if thermal else "20px", "12px" if thermal else "14px")
+
+    o = ["<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><style>", css, "</style></head><body><div class='wrap'>"]
     o.append("<h2>%s</h2>" % H(firm["name"]))
     if firm.get("address"):
         o.append("<div class='c s'>%s</div>" % H(firm["address"]))
@@ -652,7 +1026,7 @@ def bill_html(bill, lines, firm, pays=None, thermal=False):
         info.append("GSTIN: " + firm["gstin"])
     if info:
         o.append("<div class='c s'>%s</div>" % H("   ".join(info)))
-    o.append("<div class='t' style='margin:6px 0'>%s</div>" % title)
+    o.append("<div class='t'>%s</div>" % title)
     left = "<b>Bill To:</b> %s" % H(bill.get("cname") or "Cash Customer")
     for k, lbl in (("cphone", "Phone"), ("cgstin", "GSTIN"), ("caddr", "Address")):
         if bill.get(k):
@@ -660,7 +1034,7 @@ def bill_html(bill, lines, firm, pays=None, thermal=False):
     right = "<b>No:</b> %s<br><b>Date:</b> %s" % (H(bill["no"]), H(bill["d"]))
     if bill.get("cstate") and gstmode:
         right += "<br>Place of Supply: %s" % H(bill["cstate"])
-    o.append("<table><tr><td width='60%'>" + left + "</td><td>" + right + "</td></tr></table><br>")
+    o.append("<table><tr><td width='60%%'>" + left + "</td><td>" + right + "</td></tr></table><br>")
     hdr = ["Item", "Qty", "Rate", "Amount"] if thermal else ["#", "Item", "HSN", "Qty", "Rate", "Disc%", "GST%", "Amount"]
     o.append("<table><tr>" + "".join("<th>%s</th>" % h for h in hdr) + "</tr>")
     for i, l in enumerate(lines, 1):
@@ -697,27 +1071,27 @@ def bill_html(bill, lines, firm, pays=None, thermal=False):
     if bill["roundoff"]:
         rows.append(("Round Off", "%.2f" % bill["roundoff"]))
     rows.append(("<b>GRAND TOTAL</b>", "<b>Rs %.2f</b>" % bill["total"]))
-    o.append("<table style='width:60%;margin-left:auto'>" +
+    o.append("<table style='width:60%%;margin-left:auto'>" +
              "".join("<tr><td>%s</td><td class='r'>%s</td></tr>" % r for r in rows) + "</table>")
     o.append("<p class='s'><b>Amount in words:</b> %s</p>" % H(inr_words(bill["total"])))
     if sale:
-        o.append("<table><tr><th colspan='4'>PAYMENT RECORD (Jama / Kisht)</th></tr>"
+        o.append("<table><tr><th colspan='4'>PAYMENT RECORD</th></tr>"
                  "<tr><th>Date</th><th>Mode</th><th>Note</th><th>Amount</th></tr>")
         for p in (pays or []):
             o.append("<tr><td>%s</td><td>%s</td><td>%s</td><td class='r'>%.2f</td></tr>" % (
                 H(p["d"]), H(p["mode"]), H(p.get("note", "")), p["amount"]))
-        o.append("<tr><td colspan='3' class='r'><b>Total Mila</b></td><td class='r'><b>%.2f</b></td></tr>" % bill["paid"])
+        o.append("<tr><td colspan='3' class='r'><b>Total Received</b></td><td class='r'><b>%.2f</b></td></tr>" % bill["paid"])
         if bill["due"]:
-            o.append("<tr><td colspan='3' class='r due'>BAAKI (Remaining)</td><td class='r due'>Rs %.2f</td></tr>" % bill["due"])
+            o.append("<tr><td colspan='3' class='r due'>BALANCE DUE</td><td class='r due'>Rs %.2f</td></tr>" % bill["due"])
         else:
-            o.append("<tr><td colspan='4' class='c ok'>POORA PAID</td></tr>")
+            o.append("<tr><td colspan='4' class='c ok'>FULLY PAID</td></tr>")
         if bill.get("refund"):
             o.append("<tr><td colspan='3' class='r'>Change Returned</td><td class='r'>%.2f</td></tr>" % bill["refund"])
         o.append("</table>")
     if firm.get("upi"):
         o.append("<p>UPI: %s</p>" % H(firm["upi"]))
     o.append("<p class='s'>%s</p>" % H(firm.get("terms") or "Thank you! Visit again."))
-    o.append("<p style='text-align:right'><b>For %s</b><br><br>Authorised Signatory</p></body></html>" % H(firm["name"]))
+    o.append("<p style='text-align:right'><b>For %s</b><br><br>Authorised Signatory</p></div></body></html>" % H(firm["name"]))
     return "".join(o)
 
 
@@ -729,8 +1103,14 @@ _FONT_CANDIDATES = [
     "C:/Windows/Fonts/mangal.ttf", "C:/Windows/Fonts/Nirmala.ttf", "/Library/Fonts/Arial Unicode.ttf"]
 
 
+def find_unicode_font():
+    for f in _FONT_CANDIDATES:
+        if os.path.exists(f):
+            return f
+    return None
+
+
 def _pdf_unicode_font(bill, lines, firm, pays):
-    """Agar bill me Hindi / non-latin akshar hain aur koi unicode .ttf mile, to uska path; warna None."""
     try:
         txt = json.dumps([bill, lines, firm, pays or []], default=str, ensure_ascii=False)
         txt.encode("latin-1")
@@ -779,7 +1159,6 @@ def make_pdf(bill, lines, firm, path, thermal=False, pays=None):
              "Estimate": "ESTIMATE / QUOTATION", "Challan": "DELIVERY CHALLAN"}[bill["kind"]]
     gstmode = bool(firm.get("gst_on")) and bill["kind"] in ("GST Invoice", "Estimate")
     inter = (bill["igst"] or 0) > 0
-    show_price = True
     info = []
     if firm.get("phone"):
         info.append("Ph: " + firm["phone"])
@@ -838,29 +1217,29 @@ def make_pdf(bill, lines, firm, path, thermal=False, pays=None):
         sf("", 8)
         pdf.cell(0, 3, "-" * 58, 0, 1)
 
-        def tr(lbl, val, bold=False):
+        def tr_row(lbl, val, bold=False):
             sf("B" if bold else "", 9 if bold else 8)
             pdf.cell(40, 4.5, L(lbl), 0, 0)
             pdf.cell(0, 4.5, val, 0, 1, "R")
 
         if gstmode:
-            tr("Taxable", "%.2f" % bill["taxable"])
+            tr_row("Taxable", "%.2f" % bill["taxable"])
             if inter:
-                tr("IGST", "%.2f" % bill["igst"])
+                tr_row("IGST", "%.2f" % bill["igst"])
             else:
-                tr("CGST", "%.2f" % bill["cgst"])
-                tr("SGST", "%.2f" % bill["sgst"])
+                tr_row("CGST", "%.2f" % bill["cgst"])
+                tr_row("SGST", "%.2f" % bill["sgst"])
         if bill["extra"]:
-            tr("Extra", "%.2f" % bill["extra"])
+            tr_row("Extra", "%.2f" % bill["extra"])
         if bill["roundoff"]:
-            tr("Round off", "%.2f" % bill["roundoff"])
-        tr("TOTAL", "%.2f" % bill["total"], True)
+            tr_row("Round off", "%.2f" % bill["roundoff"])
+        tr_row("TOTAL", "%.2f" % bill["total"], True)
         if bill["kind"] in ("GST Invoice", "Cash Memo"):
-            tr("Paid (%s)" % bill["mode"].split(" /")[0], "%.2f" % bill["paid"])
+            tr_row("Paid (%s)" % bill["mode"].split(" /")[0], "%.2f" % bill["paid"])
             if bill["due"]:
-                tr("Balance Due", "%.2f" % bill["due"], True)
+                tr_row("Balance Due", "%.2f" % bill["due"], True)
         if bill.get("refund"):
-            tr("Change Returned", "%.2f" % bill["refund"])
+            tr_row("Change Returned", "%.2f" % bill["refund"])
         if pays and bill["kind"] in ("GST Invoice", "Cash Memo"):
             sf("", 7)
             for p in pays:
@@ -927,34 +1306,34 @@ def make_pdf(bill, lines, firm, path, thermal=False, pays=None):
             pdf.cell(190, 4, L("     " + extra), 1, 1)
     pdf.ln(2)
 
-    def tr(lbl, val, bold=False):
+    def tr_row(lbl, val, bold=False):
         sf("B" if bold else "", 10 if bold else 9)
         pdf.cell(120, 5.5, "", 0, 0)
         pdf.cell(40, 5.5, L(lbl), 0, 0)
         pdf.cell(30, 5.5, val, 0, 1, "R")
 
     if gstmode:
-        tr("Taxable Value", "%.2f" % bill["taxable"])
+        tr_row("Taxable Value", "%.2f" % bill["taxable"])
         if inter:
-            tr("IGST", "%.2f" % bill["igst"])
+            tr_row("IGST", "%.2f" % bill["igst"])
         else:
-            tr("CGST", "%.2f" % bill["cgst"])
-            tr("SGST", "%.2f" % bill["sgst"])
+            tr_row("CGST", "%.2f" % bill["cgst"])
+            tr_row("SGST", "%.2f" % bill["sgst"])
     if bill["extra"]:
-        tr("Extra Charges", "%.2f" % bill["extra"])
+        tr_row("Extra Charges", "%.2f" % bill["extra"])
     if bill["roundoff"]:
-        tr("Round Off", "%.2f" % bill["roundoff"])
-    tr("GRAND TOTAL", "%.2f" % bill["total"], True)
+        tr_row("Round Off", "%.2f" % bill["roundoff"])
+    tr_row("GRAND TOTAL", "%.2f" % bill["total"], True)
     if bill["kind"] in ("GST Invoice", "Cash Memo"):
-        tr("Paid (%s)" % bill["mode"].split(" /")[0], "%.2f" % bill["paid"])
+        tr_row("Paid (%s)" % bill["mode"].split(" /")[0], "%.2f" % bill["paid"])
         if bill["due"]:
-            tr("Balance Due", "%.2f" % bill["due"], True)
+            tr_row("Balance Due", "%.2f" % bill["due"], True)
     if bill.get("refund"):
-        tr("Change Returned", "%.2f" % bill["refund"])
+        tr_row("Change Returned", "%.2f" % bill["refund"])
     if pays and bill["kind"] in ("GST Invoice", "Cash Memo"):
         pdf.ln(1)
         sf("B", 9)
-        pdf.cell(0, 5, "Payment Record (Jama)", 0, 1)
+        pdf.cell(0, 5, "Payment Record", 0, 1)
         sf("", 8)
         for p in pays:
             pdf.cell(30, 4.5, L(p["d"]), 0, 0)
@@ -977,7 +1356,6 @@ def make_pdf(bill, lines, firm, path, thermal=False, pays=None):
     return path
 
 
-# ===== UI =====
 # =====================================================================
 #  KIVY UI
 # =====================================================================
@@ -1030,24 +1408,41 @@ Builder.load_string("""
 GREY = (.5, .52, .58, 1)
 RED = (.8, .2, .2, 1)
 GREEN = (.1, .6, .35, 1)
+UI_FONT = find_unicode_font()
+
+
+def _apply_font(widget):
+    if UI_FONT and hasattr(widget, "font_name"):
+        widget.font_name = UI_FONT
 
 
 class Lbl(Label):
-    pass
+    def __init__(self, **kw):
+        if UI_FONT:
+            kw.setdefault("font_name", UI_FONT)
+        super().__init__(**kw)
 
 
 class Btn(Button):
-    pass
+    def __init__(self, **kw):
+        if UI_FONT:
+            kw.setdefault("font_name", UI_FONT)
+        super().__init__(**kw)
 
 
 class TI(TextInput):
-    pass
+    def __init__(self, **kw):
+        if UI_FONT:
+            kw.setdefault("font_name", UI_FONT)
+        super().__init__(**kw)
 
 
 class Sp(Spinner):
     def __init__(self, **kw):
         kw.setdefault("size_hint_y", None)
         kw.setdefault("height", dp(42))
+        if UI_FONT:
+            kw.setdefault("font_name", UI_FONT)
         super().__init__(background_normal="", background_color=(.88, .89, .97, 1), color=(.1, .1, .25, 1), **kw)
 
 
@@ -1065,10 +1460,8 @@ class Panel(BoxLayout):
 
 
 class Cell(Lbl):
-    """Border wala box - asli bill ki table jaisa."""
-
     def __init__(self, fill=None, border=True, **kw):
-        kw.setdefault("padding", (dp(3), dp(1)))
+        kw.setdefault("padding", (dp(4), dp(2)))
         super().__init__(**kw)
         with self.canvas.before:
             Color(*(fill or (1, 1, 1, 0)))
@@ -1087,8 +1480,6 @@ class Cell(Lbl):
 
 
 class Sheet(Panel):
-    """Kaagaz jaisa white page, bahar kaali line."""
-
     def __init__(self, **kw):
         super().__init__(**kw)
         with self.canvas.after:
@@ -1115,10 +1506,17 @@ def scroll_list(spacing=8):
     return sv, g
 
 
-def popup(title, content, h=300, w=.94):
-    p = Popup(title=title, content=content, size_hint=(w, None), height=min(dp(h), Window.height * .92),
-              background="", background_color=(.97, .97, 1, 1), title_color=(.1, .1, .3, 1),
-              separator_color=(.27, .24, .78, 1))
+def popup(title, content, h=300, w=.94, full=False):
+    if full:
+        p = Popup(title=title, content=content, size_hint=(1, 1),
+                  background="", background_color=(.97, .97, 1, 1), title_color=(.1, .1, .3, 1),
+                  separator_color=(.27, .24, .78, 1))
+    else:
+        p = Popup(title=title, content=content, size_hint=(w, None), height=min(dp(h), Window.height * .92),
+                  background="", background_color=(.97, .97, 1, 1), title_color=(.1, .1, .3, 1),
+                  separator_color=(.27, .24, .78, 1))
+    if UI_FONT:
+        p.title_font = UI_FONT
     p.open()
     return p
 
@@ -1126,7 +1524,7 @@ def popup(title, content, h=300, w=.94):
 def msg(title, text, h=250):
     b = BoxLayout(orientation="vertical", spacing=dp(8), padding=dp(4))
     b.add_widget(Lbl(text=text, valign="top"))
-    ok = Btn(text="OK")
+    ok = Btn(text=tr("ok"))
     b.add_widget(ok)
     p = popup(title, b, h)
     ok.bind(on_release=p.dismiss)
@@ -1137,8 +1535,8 @@ def confirm(title, text, cb):
     b = BoxLayout(orientation="vertical", spacing=dp(8), padding=dp(4))
     b.add_widget(Lbl(text=text, valign="top"))
     r = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(8))
-    no = Btn(text="Cancel", background_color=GREY)
-    yes = Btn(text="Haan", background_color=RED)
+    no = Btn(text=tr("cancel"), background_color=GREY)
+    yes = Btn(text=tr("yes"), background_color=RED)
     r.add_widget(no)
     r.add_widget(yes)
     b.add_widget(r)
@@ -1158,14 +1556,13 @@ def fdate(iso):
 
 
 def pick_date(initial, cb, allow_clear=False):
-    """Din / Mahina / Saal chunne wala chhota popup."""
     t = date.today()
     try:
         d = date.fromisoformat(initial)
     except Exception:
         d = t
     box = BoxLayout(orientation="vertical", spacing=dp(8), padding=dp(4))
-    box.add_widget(Lbl(text="Tarikh chuno:  Din / Mahina / Saal", size_hint_y=None, height=dp(24)))
+    box.add_widget(Lbl(text=tr("select_date"), size_hint_y=None, height=dp(24)))
     r = BoxLayout(size_hint_y=None, height=dp(46), spacing=dp(6))
     ds = Sp(text=str(d.day), values=[str(i) for i in range(1, 32)], size_hint_x=.28)
     ms = Sp(text=MONTHS[d.month - 1], values=MONTHS, size_hint_x=.36)
@@ -1175,17 +1572,17 @@ def pick_date(initial, cb, allow_clear=False):
         r.add_widget(x)
     box.add_widget(r)
     q = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(6))
-    b1 = Btn(text="Aaj", background_color=(.1, .5, .6, 1))
-    b2 = Btn(text="Kal", background_color=(.1, .5, .6, 1))
+    b1 = Btn(text=tr("today"), background_color=(.1, .5, .6, 1))
+    b2 = Btn(text=tr("yesterday"), background_color=(.1, .5, .6, 1))
     q.add_widget(b1)
     q.add_widget(b2)
     box.add_widget(q)
-    ok = Btn(text="OK", background_color=GREEN)
+    ok = Btn(text=tr("ok"), background_color=GREEN)
     box.add_widget(ok)
     if allow_clear:
-        cl = Btn(text="Date hatao (sab dikhao)", background_color=RED)
+        cl = Btn(text=tr("clear_date"), background_color=RED)
         box.add_widget(cl)
-    cn = Btn(text="Cancel", background_color=GREY)
+    cn = Btn(text=tr("cancel"), background_color=GREY)
     box.add_widget(cn)
     p = popup("Date", box, 420)
 
@@ -1206,12 +1603,13 @@ def pick_date(initial, cb, allow_clear=False):
 
 
 class DateField(Btn):
-    """Tap karke tarikh chuno. .value = 'YYYY-MM-DD' (khali = koi date nahi)."""
-
-    def __init__(self, value="", on_change=None, empty_text="Date chuno", allow_clear=False, **kw):
+    def __init__(self, value="", on_change=None, empty_text="", allow_clear=False, **kw):
         kw.setdefault("height", dp(42))
         super().__init__(background_color=(.88, .89, .97, 1), color=(.1, .1, .25, 1), bold=False, **kw)
-        self.value, self.on_change, self.empty_text, self.allow_clear = value or "", on_change, empty_text, allow_clear
+        self.value = value or ""
+        self.on_change = on_change
+        self.empty_text = empty_text or tr("from_date")
+        self.allow_clear = allow_clear
         self._show()
         self.bind(on_release=lambda *a: pick_date(self.value, lambda v: self.set(v, True), self.allow_clear))
 
@@ -1225,8 +1623,8 @@ class DateField(Btn):
             self.on_change(self.value)
 
 
-def form(title, fields, on_ok, init=None, ok_text="Save"):
-    """fields: (key, label, type, options)   type: text | num | spin"""
+def form(title, fields, on_ok, init=None, ok_text=None):
+    ok_text = ok_text or tr("save")
     init = init or {}
     sv, g = scroll_list(4)
     w = {}
@@ -1247,7 +1645,7 @@ def form(title, fields, on_ok, init=None, ok_text="Save"):
     box = BoxLayout(orientation="vertical", spacing=dp(6))
     box.add_widget(sv)
     r = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(8))
-    c = Btn(text="Cancel", background_color=GREY)
+    c = Btn(text=tr("cancel"), background_color=GREY)
     ok = Btn(text=ok_text)
     r.add_widget(c)
     r.add_widget(ok)
@@ -1289,7 +1687,7 @@ def open_file(path, mime="application/pdf", share=False):
         File = autoclass("java.io.File")
         StrictMode = autoclass("android.os.StrictMode")
         Builder_ = autoclass("android.os.StrictMode$VmPolicy$Builder")
-        StrictMode.setVmPolicy(Builder_().build())          # file:// uri allow
+        StrictMode.setVmPolicy(Builder_().build())
         uri = Uri.fromFile(File(path))
         if share:
             it = Intent(Intent.ACTION_SEND)
@@ -1306,7 +1704,6 @@ def open_file(path, mime="application/pdf", share=False):
 
 
 def share_text(text):
-    """Seedha WhatsApp/SMS me bill text bhejna (hamesha chalta hai)."""
     if platform == "android":
         from jnius import autoclass
         PA = autoclass("org.kivy.android.PythonActivity")
@@ -1314,13 +1711,12 @@ def share_text(text):
         it = Intent(Intent.ACTION_SEND)
         it.setType("text/plain")
         it.putExtra(Intent.EXTRA_TEXT, text)
-        PA.mActivity.startActivity(Intent.createChooser(it, "Bill Share karo"))
+        PA.mActivity.startActivity(Intent.createChooser(it, tr("share_btn")))
     else:
         msg("Bill Text", text, 520)
 
 
 def android_print(html, job):
-    """Android ka apna print dialog (printer ya 'Save as PDF' dono)."""
     if platform != "android":
         p = os.path.join(out_dir(), "print_preview.html")
         with open(p, "w", encoding="utf-8") as f:
@@ -1338,6 +1734,8 @@ def android_print(html, job):
     @run_on_ui_thread
     def make():
         wv = WebView(act)
+        wv.getSettings().setUseWideViewPort(True)
+        wv.getSettings().setLoadWithOverviewMode(True)
         wv.loadDataWithBaseURL(None, html, "text/html", "utf-8", None)
         hold["wv"] = wv
 
@@ -1401,30 +1799,28 @@ class DashScreen(BoxLayout):
         if not app.pro:
             p = Panel(bg=(1, .93, .75, 1), orientation="vertical", size_hint_y=None, height=dp(120), padding=dp(8),
                       spacing=dp(4))
-            p.add_widget(Lbl(text="[b]FREE version[/b]: Dashboard, Bill banana aur Bills list free hain.\n"
-                                  "Baaki sab (GST, Inventory, Warranty, Khata, Reports...) ke liye Pro Key lo.",
-                             font_size=sp(13)))
-            b = Btn(text="Upgrade to Pro / Enter Access Key", background_color=(.85, .45, .1, 1))
+            p.add_widget(Lbl(text=tr("free_banner"), font_size=sp(13)))
+            b = Btn(text=tr("upgrade_btn"), background_color=(.85, .45, .1, 1))
             b.bind(on_release=lambda *a: app.show("lic"))
             p.add_widget(b)
             g.add_widget(p)
         if app.pro:
             _a, _e, _l = license_status(db)
             if _l <= 15:
-                g.add_widget(Lbl(text="[color=#c0392b][b]Pro %d din me expire hoga (%s). Renew karo.[/b][/color]" % (_l, fdate(_e.isoformat())),
+                g.add_widget(Lbl(text=tr("pro_expiring", _l, fdate(_e.isoformat())),
                                  size_hint_y=None, height=dp(36), font_size=sp(13)))
         gr = GridLayout(cols=2, spacing=dp(8), size_hint_y=None, height=dp(88) * 3 + dp(16))
         exp_m = db.val("SELECT COALESCE(SUM(amount),0) FROM expenses WHERE d>=?", (m1,)) if app.pro else None
         low = db.val("SELECT COUNT(*) FROM items WHERE stock<=low AND low>0") if app.pro else None
         due = db.val("SELECT COALESCE(SUM(due),0) FROM bills WHERE firm_id=?", (fid,))
         lock = "[color=#c0392b]PRO[/color]"
-        kp = [("Aaj ki Sale", "Rs %.0f" % ssum(today.isoformat(), today.isoformat()), "#1b2a6b"),
-              ("Is Mahine ki Sale", "Rs %.0f" % ssum(m1, today.isoformat()), "#1b2a6b"),
-              ("Baaki (Due)", "Rs %.0f" % due, "#c0392b"),
-              ("Bills" + ("" if app.pro else " (free limit)"),
+        kp = [(tr("today_sale"), "Rs %.0f" % ssum(today.isoformat(), today.isoformat()), "#1b2a6b"),
+              (tr("month_sale"), "Rs %.0f" % ssum(m1, today.isoformat()), "#1b2a6b"),
+              (tr("total_due"), "Rs %.0f" % due, "#c0392b"),
+              (tr("bills_count") if app.pro else tr("bills_free_limit"),
                str(nb) + ("" if app.pro or not FREE_BILL_LIMIT else " / %d" % FREE_BILL_LIMIT), "#1b2a6b"),
-              ("Kharcha (Mahina)", ("Rs %.0f" % exp_m) if app.pro else lock, "#8e44ad"),
-              ("Low Stock Items", str(low) if app.pro else lock, "#d35400")]
+              (tr("month_exp"), ("Rs %.0f" % exp_m) if app.pro else lock, "#8e44ad"),
+              (tr("low_stock"), str(low) if app.pro else lock, "#d35400")]
         for t, v, c in kp:
             k = card(80)
             k.add_widget(Lbl(text=t, font_size=sp(12), color=(.4, .4, .5, 1)))
@@ -1440,7 +1836,7 @@ class DashScreen(BoxLayout):
         a = [float(sm.get(d.isoformat(), 0)) for d in days]
         b = [float(em.get(d.isoformat(), 0)) for d in days]
         ch = card(230)
-        ch.add_widget(Lbl(text="[b]Last 7 din[/b]  (blue = sale%s)" % (", red = kharcha" if app.pro else ""),
+        ch.add_widget(Lbl(text=tr("last_7_days", tr("red_exp") if app.pro else ""),
                           size_hint_y=None, height=dp(24)))
         ch.add_widget(BarChart([float(x) for x in a], [float(x) for x in b]))
         lr = BoxLayout(size_hint_y=None, height=dp(36))
@@ -1449,7 +1845,7 @@ class DashScreen(BoxLayout):
         ch.add_widget(lr)
         g.add_widget(ch)
         if not app.pro:
-            e = Btn(text="Shop Details Edit karo (naam, phone, address)")
+            e = Btn(text=tr("edit_shop"))
             e.bind(on_release=lambda *a: app.edit_firm(app.firm(), basic=True))
             g.add_widget(e)
 
@@ -1461,16 +1857,16 @@ class LineRow(Panel):
                          bg=(.93, .94, 1, 1), **kw)
         d = d or {}
         self.owner, self._lock, self.item_id = owner, False, d.get("item_id")
-        self.name = TI(hint_text="Item name", text=d.get("name", ""))
-        self.hsn = TI(hint_text="HSN/SAC", text=d.get("hsn", ""), size_hint_x=.4)
-        self.qty = TI(hint_text="Qty", text=fmt(d.get("qty", 1)), input_filter="float", size_hint_x=.2)
+        self.name = TI(hint_text=tr("item_name"), text=d.get("name", ""))
+        self.hsn = TI(hint_text=tr("hsn_sac"), text=d.get("hsn", ""), size_hint_x=.4)
+        self.qty = TI(hint_text=tr("qty"), text=fmt(d.get("qty", 1)), input_filter="float", size_hint_x=.2)
         self.unit = Sp(text=d.get("unit", "Pcs"), values=UNITS, size_hint_x=.25)
-        self.rate = TI(hint_text="Rate", text=fmt(d.get("rate", "")) if d.get("rate") else "", input_filter="float")
-        self.disc = TI(hint_text="Disc%", text=fmt(d.get("disc", "")) if d.get("disc") else "", input_filter="float",
+        self.rate = TI(hint_text=tr("rate"), text=fmt(d.get("rate", "")) if d.get("rate") else "", input_filter="float")
+        self.disc = TI(hint_text=tr("disc_pct"), text=fmt(d.get("disc", "")) if d.get("disc") else "", input_filter="float",
                        size_hint_x=.22)
         self.gst = Sp(text=gst_text(d.get("gst", 0)), values=GST_OPTS)
         self.war = Sp(text=war_text(d.get("warranty", 0)), values=WAR_OPTS)
-        self.serial = TI(hint_text="Serial / IMEI No.", text=d.get("serial", ""))
+        self.serial = TI(hint_text=tr("serial_no"), text=d.get("serial", ""))
         self.amt = TI(hint_text="Amount", input_filter="float")
         rm = Btn(text="X", size_hint_x=.18, background_color=RED)
         rm.bind(on_release=lambda *a: owner.remove_row(self))
@@ -1485,7 +1881,7 @@ class LineRow(Panel):
         row(self.qty, self.unit, self.rate, self.disc)
         row(self.gst, self.war)
         row(self.serial)
-        row(Lbl(text="Amount\n(GST sahit)", font_size=sp(11), size_hint_x=.28), self.amt, rm)
+        row(Lbl(text=tr("amount_gst"), font_size=sp(11), size_hint_x=.28), self.amt, rm)
         for w in (self.qty, self.rate, self.disc):
             w.bind(text=self.recalc)
         for w in (self.gst, self.unit):
@@ -1507,7 +1903,6 @@ class LineRow(Panel):
         self.owner.totals()
 
     def amt_done(self):
-        """Reverse calc: Amount -> Rate"""
         if self._lock:
             return
         amt = num(self.amt.text)
@@ -1531,70 +1926,79 @@ class LineRow(Panel):
 
 
 class BillScreen(BoxLayout):
-    def __init__(self, app, edit_bid=None, **kw):
+    def __init__(self, app, edit_bid=None, repeat_bid=None, **kw):
         super().__init__(orientation="vertical", **kw)
         self.app, self.rows, self.party_id = app, [], None
         self.edit_bid = edit_bid
         eb = app.db.row("SELECT * FROM bills WHERE id=?", (edit_bid,)) if edit_bid else None
+        rb = app.db.row("SELECT * FROM bills WHERE id=?", (repeat_bid,)) if (repeat_bid and not edit_bid) else None
+        src_bill = eb or rb
         self.firm = json.loads(eb["firm_json"]) if eb else app.firm()
-        if eb:
-            self.party_id = eb["party_id"]
+        if src_bill:
+            self.party_id = src_bill["party_id"]
         sv, g = scroll_list(6)
         self.add_widget(sv)
         self.g = g
-        labels = [KIND_LABEL[k] + ("" if (app.pro or k == "Cash Memo") else " [PRO]") for k in KINDS]
+        labels = [get_kind_label(k) + ("" if (app.pro or k == "Cash Memo") else " [PRO]") for k in KINDS]
         self.labels = dict(zip(labels, KINDS))
-        default = eb["kind"] if eb else ("GST Invoice" if (app.pro and self.firm["gst_on"]) else "Cash Memo")
+        default = src_bill["kind"] if src_bill else ("GST Invoice" if (app.pro and self.firm["gst_on"]) else "Cash Memo")
         self.kind = Sp(text=labels[KINDS.index(default)], values=labels)
         if eb:
             self.kind.disabled = True
         self.last_kind = self.kind.text
-        g.add_widget(Lbl(text="[b]%s[/b]  -  Firm: %s%s" % (("BILL EDIT: " + eb["no"]) if eb else "Bill Type",
-                                                              escape_markup(self.firm["name"]),
-                                                              " (GST)" if self.firm["gst_on"] else ""),
+        g.add_widget(Lbl(text="[b]%s[/b]  -  %s: %s%s" % ((tr("bill_edit") + eb["no"]) if eb else tr("bill_type"),
+                                                           tr("firm"), escape_markup(self.firm["name"]),
+                                                           " (GST)" if self.firm["gst_on"] else ""),
                          size_hint_y=None, height=dp(24)))
         g.add_widget(self.kind)
-        g.add_widget(Lbl(text="Bill Date (tarikh)", size_hint_y=None, height=dp(20), font_size=sp(12)))
+
+        # Manual Invoice Number Field with Auto-Series
+        g.add_widget(Lbl(text=tr("inv_no_lbl"), size_hint_y=None, height=dp(20), font_size=sp(12)))
+        _, _, next_no = get_next_bill_info(app.db, self.firm, default)
+        self.inv_no = TI(hint_text=tr("inv_no_hint"), text=eb["no"] if eb else next_no)
+        g.add_widget(self.inv_no)
+
+        g.add_widget(Lbl(text=tr("bill_date"), size_hint_y=None, height=dp(20), font_size=sp(12)))
         self.bdate = DateField(value=eb["d"] if eb else date.today().isoformat())
         g.add_widget(self.bdate)
-        g.add_widget(Lbl(text="[b]Customer[/b]", size_hint_y=None, height=dp(24)))
+        g.add_widget(Lbl(text="[b]%s[/b]" % tr("customer"), size_hint_y=None, height=dp(24)))
         self.pmap = {}
         if app.pro and not eb:
             ps = app.db.q("SELECT * FROM parties ORDER BY name")
             self.pmap = {p["name"] + (" - " + p["phone"] if p["phone"] else ""): p for p in ps}
-            self.psp = Sp(text="-- Naya / Walk-in customer --", values=["-- Naya / Walk-in customer --"] + list(self.pmap))
+            self.psp = Sp(text=tr("walkin_cust"), values=[tr("walkin_cust")] + list(self.pmap))
             self.psp.bind(text=self.pick_party)
             g.add_widget(self.psp)
-        self.cname = TI(hint_text="Customer name", text=(eb["cname"] or "") if eb else "")
-        self.cphone = TI(hint_text="Phone", input_filter="int", text=(eb["cphone"] or "") if eb else "")
-        self.cgstin = TI(hint_text="Customer GSTIN (optional)", text=(eb["cgstin"] or "") if eb else "")
-        self.caddr = TI(hint_text="Customer Address", text=(eb["caddr"] or "") if eb else "")
-        self.cstate = Sp(text=((eb["cstate"] if eb and eb["cstate"] else self.firm["state"]) or "Delhi"), values=STATES)
+        self.cname = TI(hint_text=tr("cust_name"), text=(src_bill["cname"] or "") if src_bill else "")
+        self.cphone = TI(hint_text=tr("phone"), input_filter="int", text=(src_bill["cphone"] or "") if src_bill else "")
+        self.cgstin = TI(hint_text=tr("cust_gstin"), text=(src_bill["cgstin"] or "") if src_bill else "")
+        self.caddr = TI(hint_text=tr("cust_addr"), text=(src_bill["caddr"] or "") if src_bill else "")
+        self.cstate = Sp(text=((src_bill["cstate"] if src_bill and src_bill["cstate"] else self.firm["state"]) or "Delhi"), values=STATES)
         for w in (self.cname, self.cphone, self.cgstin, self.caddr):
             g.add_widget(w)
-        g.add_widget(Lbl(text="Place of Supply (State)", size_hint_y=None, height=dp(20), font_size=sp(12)))
+        g.add_widget(Lbl(text=tr("place_supply"), size_hint_y=None, height=dp(20), font_size=sp(12)))
         g.add_widget(self.cstate)
-        g.add_widget(Lbl(text="[b]Items[/b]", size_hint_y=None, height=dp(24)))
+        g.add_widget(Lbl(text="[b]%s[/b]" % tr("items"), size_hint_y=None, height=dp(24)))
         self.rowbox = GridLayout(cols=1, spacing=dp(6), size_hint_y=None)
         self.rowbox.bind(minimum_height=self.rowbox.setter("height"))
         g.add_widget(self.rowbox)
         br = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(6))
-        a1 = Btn(text="+ Item Manual")
-        a2 = Btn(text="+ Inventory se" + ("" if app.pro else " (PRO)"), background_color=(.1, .5, .6, 1))
+        a1 = Btn(text=tr("add_manual"))
+        a2 = Btn(text=tr("add_inv") + ("" if app.pro else " (PRO)"), background_color=(.1, .5, .6, 1))
         a1.bind(on_release=lambda *a: self.add_row())
         a2.bind(on_release=lambda *a: self.pick_item())
         br.add_widget(a1)
         br.add_widget(a2)
         g.add_widget(br)
-        self.extra = TI(hint_text="Extra charges (packing/transport) Rs", input_filter="float",
-                        text=fmt(eb["extra"]) if eb and eb["extra"] else "")
+        self.extra = TI(hint_text=tr("extra_charges"), input_filter="float",
+                        text=fmt(src_bill["extra"]) if src_bill and src_bill["extra"] else "")
         self.extra.bind(text=lambda *a: self.totals())
-        self.mode = Sp(text=(eb["mode"] if eb else "Cash"), values=PAY_MODES)
-        self.paid = TI(hint_text="Paid amount (khali = poora paid)", input_filter="float")
+        self.mode = Sp(text=(src_bill["mode"] if src_bill else "Cash"), values=PAY_MODES)
+        self.paid = TI(hint_text=tr("paid_hint"), input_filter="float")
         g.add_widget(self.extra)
         g.add_widget(self.mode)
         if eb:
-            g.add_widget(Lbl(text="Jama / payment badalne ke liye: Bills me [b]Jama[/b] dabao.\nBaaki amount neeche apne aap nikalega.",
+            g.add_widget(Lbl(text=tr("edit_pay_note"),
                              size_hint_y=None, height=dp(44), font_size=sp(12)))
         else:
             g.add_widget(self.paid)
@@ -1602,18 +2006,17 @@ class BillScreen(BoxLayout):
         self.mode.bind(text=lambda *a: self.totals())
         self.tot = Lbl(text="", size_hint_y=None, height=dp(175), valign="top")
         g.add_widget(self.tot)
-        sb = Btn(text="UPDATE BILL" if eb else "SAVE BILL + PDF", height=dp(52), background_color=GREEN)
+        sb = Btn(text=tr("update_bill") if eb else tr("save_bill"), height=dp(52), background_color=GREEN)
         sb.bind(on_release=lambda *a: self.save())
         g.add_widget(sb)
         self.kind.bind(text=self.on_kind)
         self.cstate.bind(text=lambda *a: self.refresh_rows())
-        if eb:
-            for it in app.db.q("SELECT * FROM bill_items WHERE bill_id=? ORDER BY id", (edit_bid,)):
+        if src_bill:
+            for it in app.db.q("SELECT * FROM bill_items WHERE bill_id=? ORDER BY id", (src_bill["id"],)):
                 self.add_row(it)
         else:
             self.add_row()
 
-    # ---- helpers
     def kind_key(self):
         return self.labels[self.kind.text]
 
@@ -1629,8 +2032,12 @@ class BillScreen(BoxLayout):
             return self.app.upsell("GST Invoice / Estimate / Challan")
         if self.kind_key() == "GST Invoice" and not self.firm["gst_on"]:
             self.kind.text = self.last_kind
-            return msg("GST Invoice", "Is firm me GST ON nahi hai.\nMenu > Manage Firms me firm edit karke GST Registered karo.")
+            return msg("GST Invoice", "GST is not enabled for this firm. Enable it in Manage Firms." if LANG == "en"
+                       else "इस फर्म में जीएसटी सक्रिय नहीं है। फर्म प्रबंधन में जाकर इसे सक्रिय करें।")
         self.last_kind = text
+        if not self.edit_bid:
+            _, _, next_no = get_next_bill_info(self.app.db, self.firm, self.kind_key())
+            self.inv_no.text = next_no
         self.refresh_rows()
 
     def refresh_rows(self, *a):
@@ -1661,16 +2068,16 @@ class BillScreen(BoxLayout):
 
     def pick_item(self):
         if not self.app.pro:
-            return self.app.upsell("Inventory se item uthana")
+            return self.app.upsell(tr("add_inv"))
         items = self.app.db.q("SELECT * FROM items ORDER BY name")
         if not items:
-            return msg("Inventory", "Inventory khali hai. Pehle Inventory me item add karo.")
+            return msg(tr("inventory"), tr("inv_empty"))
         b = BoxLayout(orientation="vertical", spacing=dp(6))
-        s = TI(hint_text="Search item...")
+        s = TI(hint_text=tr("search_item"))
         b.add_widget(s)
         sv, g = scroll_list(4)
         b.add_widget(sv)
-        p = popup("Item chuno", b, 560)
+        p = popup(tr("select_item"), b, 560)
 
         def fill(*a):
             g.clear_widgets()
@@ -1699,36 +2106,38 @@ class BillScreen(BoxLayout):
         if not hasattr(self, "tot"):
             return
         _, t = calc_lines(self.lines(), self.taxed(), self.inter(), num(self.extra.text))
-        s = "Sub-total: Rs %.2f\nDiscount: Rs %.2f\n" % (t["sub"], t["disc"])
+        s = "%s: Rs %.2f\n%s: Rs %.2f\n" % (tr("sub_total"), t["sub"], tr("discount"), t["disc"])
         if self.taxed():
-            s += "Taxable: Rs %.2f\n" % t["taxable"]
+            s += "%s: Rs %.2f\n" % (tr("taxable"), t["taxable"])
             s += ("IGST: Rs %.2f\n" % t["igst"]) if self.inter() else ("CGST: Rs %.2f   SGST: Rs %.2f\n" % (t["cgst"], t["sgst"]))
-        s += "Extra: Rs %.2f   Round-off: %.2f\n[b][size=20sp]TOTAL: Rs %.0f[/size][/b]" % (t["extra"], t["roundoff"], t["total"])
+        s += "%s: Rs %.2f   %s: %.2f\n[b][size=20sp]%s: Rs %.0f[/size][/b]" % (
+            tr("extra"), t["extra"], tr("round_off"), t["roundoff"], tr("total"), t["total"])
         if self.kind_key() in ("Cash Memo", "GST Invoice") and not self.edit_bid:
             txt = self.paid.text.strip()
             rec = (0.0 if self.mode.text.startswith("Credit") else t["total"]) if txt == "" else num(txt)
             d = round(rec - t["total"], 2)
             if d > 0.005:
-                s += "\n[color=#c0392b][b]ZYADA mila: Rs %.2f wapas dena hai![/b][/color]" % d
+                s += "\n" + tr("excess_paid", d)
             elif d < -0.005:
-                s += "\n[color=#d35400][b]Baaki (udhaar): Rs %.2f[/b][/color]" % -d
+                s += "\n" + tr("due_credit", -d)
         self.tot.text = s
 
     def save(self):
         app = self.app
         lines = self.lines()
         if not lines or any(l["qty"] <= 0 for l in lines):
-            return msg("Bill", "Kam se kam ek item daalo (Qty 0 se zyada).")
+            return msg("Bill", tr("err_no_item"))
         if not app.pro and FREE_BILL_LIMIT and not self.edit_bid and bills_made(app.db) >= FREE_BILL_LIMIT:
-            return app.upsell("Free version me sirf %d bills" % FREE_BILL_LIMIT)
+            return app.upsell(tr("err_free_limit", FREE_BILL_LIMIT))
         kind = self.kind_key()
         cust = dict(name=self.cname.text.strip(), phone=self.cphone.text.strip(), gstin=self.cgstin.text.strip().upper(),
                     addr=self.caddr.text.strip(), state=self.cstate.text)
         if kind == "GST Invoice" and not cust["name"]:
-            return msg("Bill", "GST Invoice ke liye customer ka naam zaroori hai.")
+            return msg("Bill", tr("err_gst_cust"))
         if self.edit_bid:
             try:
-                update_bill(app.db, self.edit_bid, cust, lines, num(self.extra.text), self.mode.text, app.pro, self.bdate.value)
+                update_bill(app.db, self.edit_bid, cust, lines, num(self.extra.text), self.mode.text, app.pro,
+                            self.bdate.value, self.inv_no.text.strip())
             except Exception as e:
                 return msg("Error", str(e))
             bid = self.edit_bid
@@ -1741,7 +2150,7 @@ class BillScreen(BoxLayout):
         diff = round(received - total, 2)
         if kind in ("Cash Memo", "GST Invoice"):
             if diff < -0.005 and not cust["name"]:
-                return msg("Baaki / Udhaar", "Rs %.2f baaki rahega.\nUdhaar ke liye customer ka naam daalo, ya poora paisa lo." % -diff, 290)
+                return msg(tr("due_lbl"), tr("err_due_cust", -diff), 290)
             if diff > 0.005:
                 return self.ask_refund(lines, kind, cust, total, received, diff)
             if diff < -0.005 and txt != "" and not credit:
@@ -1751,9 +2160,8 @@ class BillScreen(BoxLayout):
     def ask_refund(self, lines, kind, cust, total, received, diff):
         app = self.app
         b = BoxLayout(orientation="vertical", spacing=dp(6))
-        b.add_widget(Lbl(text="[b][color=#c0392b]Customer ne ZYADA paisa diya![/color][/b]\nBill: Rs %.2f\nMila: Rs %.2f\n"
-                              "[b]Wapas dena hai: Rs %.2f[/b]" % (total, received, diff), valign="top"))
-        p = popup("Zyada Payment", b, 400)
+        b.add_widget(Lbl(text=tr("excess_msg", total, received, diff), valign="top"))
+        p = popup(tr("excess_title"), b, 400)
 
         def go(mode):
             p.dismiss()
@@ -1762,14 +2170,14 @@ class BillScreen(BoxLayout):
         def adv():
             if not app.pro:
                 p.dismiss()
-                return app.upsell("Advance (Jama) khata me rakhna")
+                return app.upsell(tr("keep_advance"))
             if not cust["name"]:
-                return msg("Advance", "Advance ke liye customer ka naam daalo.")
+                return msg("Advance", tr("err_gst_cust"))
             go("advance")
 
-        r1 = Btn(text="Rs %.2f wapas de diye (Return)" % diff, background_color=GREEN)
-        r2 = Btn(text="Advance / Jama me rakho" + ("" if app.pro else " (PRO)"), background_color=(.1, .5, .6, 1))
-        r3 = Btn(text="Cancel - Paid amount badlo", background_color=GREY)
+        r1 = Btn(text=tr("return_change", diff), background_color=GREEN)
+        r2 = Btn(text=tr("keep_advance") + ("" if app.pro else " (PRO)"), background_color=(.1, .5, .6, 1))
+        r3 = Btn(text=tr("cancel_edit_paid"), background_color=GREY)
         r1.bind(on_release=lambda *a: go("return"))
         r2.bind(on_release=lambda *a: adv())
         r3.bind(on_release=p.dismiss)
@@ -1778,12 +2186,10 @@ class BillScreen(BoxLayout):
 
     def ask_short(self, lines, kind, cust, total, received, short):
         b = BoxLayout(orientation="vertical", spacing=dp(6))
-        b.add_widget(Lbl(text="[b][color=#d35400]Paisa KAM mila![/color][/b]\nBill: Rs %.2f\nMila: Rs %.2f\n"
-                              "[b]Baaki (udhaar) rahega: Rs %.2f[/b]\nCustomer: %s" % (total, received, short,
-                                                                                     escape_markup(cust["name"])), valign="top"))
-        p = popup("Kam Payment", b, 380)
-        y = Btn(text="Haan, baaki udhaar me save karo", background_color=GREEN)
-        n = Btn(text="Wapas jao (amount sahi karo)", background_color=GREY)
+        b.add_widget(Lbl(text=tr("short_msg", total, received, short, escape_markup(cust["name"])), valign="top"))
+        p = popup(tr("short_title"), b, 380)
+        y = Btn(text=tr("save_credit"), background_color=GREEN)
+        n = Btn(text=tr("go_back"), background_color=GREY)
         y.bind(on_release=lambda *a: (p.dismiss(), self.finish(lines, kind, cust, "return")))
         n.bind(on_release=p.dismiss)
         b.add_widget(y)
@@ -1793,20 +2199,21 @@ class BillScreen(BoxLayout):
         app = self.app
         try:
             bid, no = create_bill(app.db, self.firm, kind, cust, lines, num(self.extra.text), self.mode.text,
-                                  self.paid.text, self.party_id, app.pro, refund_mode, self.bdate.value)
+                                  self.paid.text, self.party_id, app.pro, refund_mode, self.bdate.value,
+                                  self.inv_no.text.strip())
         except Exception as e:
             return msg("Error", str(e))
         b = BoxLayout(orientation="vertical", spacing=dp(6))
-        b.add_widget(Lbl(text="[b]Bill %s save ho gaya![/b]" % no, size_hint_y=None, height=dp(30)))
+        b.add_widget(Lbl(text=tr("bill_saved", no), size_hint_y=None, height=dp(30)))
         p = popup("Done", b, 330)
-        for txt, fn, col in (("Bill Dekho (A4)", lambda: app.view_bill(bid), None),
-                             ("80mm Receipt" + ("" if app.pro else " (PRO)"), lambda: app.view_bill(bid, True), (.1, .5, .6, 1)),
-                             ("WhatsApp / Text Share", lambda: app.share_bill_text(bid), (.1, .6, .35, 1)),
-                             ("Naya Bill", lambda: app.show("bill"), GREY)):
+        for txt, fn, col in ((tr("view_a4"), lambda: app.view_bill(bid), None),
+                             (tr("view_80mm") + ("" if app.pro else " (PRO)"), lambda: app.view_bill(bid, True), (.1, .5, .6, 1)),
+                             (tr("share_wa"), lambda: app.share_bill_text(bid), (.1, .6, .35, 1)),
+                             (tr("new_bill"), lambda: app.show("bill"), GREY)):
             bt = Btn(text=txt)
             if col:
                 bt.background_color = col
-            bt.bind(on_release=lambda x, fn=fn, t=txt: ((p.dismiss() if t == "Naya Bill" else None), fn()))
+            bt.bind(on_release=lambda x, fn=fn, t=txt: ((p.dismiss() if t == tr("new_bill") else None), fn()))
             b.add_widget(bt)
 
 
@@ -1817,17 +2224,18 @@ class BillsScreen(BoxLayout):
     def __init__(self, app, **kw):
         super().__init__(orientation="vertical", **kw)
         self.app, self.limit = app, self.PAGE
-        self.s = TI(hint_text="Search: bill no / customer / phone", size_hint_y=None)
+        self.s = TI(hint_text=tr("search_bills"), size_hint_y=None)
         self.add_widget(self.s)
         top = BoxLayout(size_hint_y=None, height=dp(42), spacing=dp(6), padding=(dp(8), 0))
-        self.flt = Sp(text="Sab Bills", values=["Sab Bills", "Baaki wale", "Poore Paid"], size_hint_x=.45)
+        self.flt_opts = [tr("all_bills"), tr("due_bills"), tr("paid_bills")]
+        self.flt = Sp(text=self.flt_opts[0], values=self.flt_opts, size_hint_x=.45)
         self.tot = Lbl(text="", font_size=sp(13))
         top.add_widget(self.flt)
         top.add_widget(self.tot)
         self.add_widget(top)
         dr = BoxLayout(size_hint_y=None, height=dp(42), spacing=dp(4), padding=(dp(8), 0))
-        self.d1 = DateField(empty_text="Se: date chuno", allow_clear=True, on_change=lambda v: self.reset())
-        self.d2 = DateField(empty_text="Tak: date chuno", allow_clear=True, on_change=lambda v: self.reset())
+        self.d1 = DateField(empty_text=tr("from_date"), allow_clear=True, on_change=lambda v: self.reset())
+        self.d2 = DateField(empty_text=tr("to_date"), allow_clear=True, on_change=lambda v: self.reset())
         dr.add_widget(self.d1)
         dr.add_widget(self.d2)
         self.add_widget(dr)
@@ -1850,12 +2258,12 @@ class BillsScreen(BoxLayout):
         g.clear_widgets()
         t = "%" + self.s.text.strip() + "%"
         where = "firm_id=? AND (no LIKE ? OR cname LIKE ? OR cphone LIKE ?)"
-        if self.flt.text == "Baaki wale":
+        if self.flt.text == self.flt_opts[1]:
             where += " AND due>0.005"
-        elif self.flt.text == "Poore Paid":
+        elif self.flt.text == self.flt_opts[2]:
             where += " AND due<=0.005 AND kind IN %s" % SALE_KINDS
-        self.tot.text = "Kul baaki: [b][color=#c0392b]Rs %.0f[/color][/b]" % app.db.val(
-            "SELECT COALESCE(SUM(due),0) FROM bills WHERE firm_id=?", (app.firm_id,))
+        self.tot.text = "%s: [b][color=#c0392b]Rs %.0f[/color][/b]" % (tr("total_due_lbl"), app.db.val(
+            "SELECT COALESCE(SUM(due),0) FROM bills WHERE firm_id=?", (app.firm_id,)))
         prm = [app.firm_id, t, t, t]
         if self.d1.value:
             where += " AND d>=?"
@@ -1868,23 +2276,25 @@ class BillsScreen(BoxLayout):
         E = escape_markup
         for b in rows:
             c = card(132)
-            c.add_widget(Lbl(text="[b]%s[/b]   %s   [color=#6b6b80]%s[/color]" % (b["no"], b["d"], KIND_LABEL[b["kind"]]),
+            c.add_widget(Lbl(text="[b]%s[/b]   %s   [color=#6b6b80]%s[/color]" % (b["no"], b["d"], get_kind_label(b["kind"])),
                              size_hint_y=None, height=dp(22), font_size=sp(13)))
-            c.add_widget(Lbl(text="%s    [b]Rs %.0f[/b]" % (E(b["cname"] or "Cash Customer"), b["total"]),
+            c.add_widget(Lbl(text="%s    [b]Rs %.0f[/b]" % (E(b["cname"] or tr("cash_cust")), b["total"]),
                              size_hint_y=None, height=dp(24)))
             if b["kind"] in SALE:
-                st = ("[color=#1e8e4e]Mila Rs %.0f[/color]    [color=#c0392b][b]BAAKI Rs %.0f[/b][/color]" % (b["paid"], b["due"])) \
-                    if b["due"] > 0.005 else "[color=#1e8e4e][b]Poora paid[/b][/color]"
+                st = ("[color=#1e8e4e]%s Rs %.0f[/color]    [color=#c0392b][b]%s Rs %.0f[/b][/color]" % (
+                    tr("received_lbl"), b["paid"], tr("due_lbl"), b["due"])) \
+                    if b["due"] > 0.005 else ("[color=#1e8e4e][b]%s[/b][/color]" % tr("fully_paid"))
             else:
                 st = ""
             c.add_widget(Lbl(text=st, size_hint_y=None, height=dp(24), font_size=sp(13)))
             r = BoxLayout(size_hint_y=None, height=dp(40), spacing=dp(4))
-            for txt, fn, col in (("Dekho", lambda b=b: app.view_bill(b["id"]), None),
-                                 ("Jama", lambda b=b: app.payments_popup(b["id"], self.fill), GREEN),
-                                 ("Edit", lambda b=b: app.edit_bill(b["id"]), (.85, .45, .1, 1)),
-                                 ("Delete", lambda b=b: confirm("Delete", "Bill %s delete karein?" % b["no"],
-                                                                lambda: (delete_bill(app.db, b["id"]), self.fill())), RED)):
-                bt = Btn(text=txt, height=dp(40), font_size=sp(13))
+            for txt, fn, col in ((tr("view_btn"), lambda b=b: app.view_bill(b["id"]), None),
+                                 (tr("pay_btn"), lambda b=b: app.payments_popup(b["id"], self.fill), GREEN),
+                                 (tr("edit_btn"), lambda b=b: app.edit_bill(b["id"]), (.85, .45, .1, 1)),
+                                 (tr("repeat_btn"), lambda b=b: app.repeat_bill(b["id"]), (.1, .5, .6, 1)),
+                                 (tr("del_btn"), lambda b=b: confirm(tr("del_btn"), tr("del_bill_q", b["no"]),
+                                                                     lambda: (delete_bill(app.db, b["id"]), self.fill())), RED)):
+                bt = Btn(text=txt, height=dp(40), font_size=sp(12))
                 if col:
                     bt.background_color = col
                 bt.bind(on_release=lambda x, fn=fn: fn())
@@ -1892,9 +2302,9 @@ class BillsScreen(BoxLayout):
             c.add_widget(r)
             g.add_widget(c)
         if not rows:
-            g.add_widget(Lbl(text="Koi bill nahi mila.", size_hint_y=None, height=dp(40)))
+            g.add_widget(Lbl(text=tr("no_bills"), size_hint_y=None, height=dp(40)))
         elif len(rows) >= self.limit:
-            mb = Btn(text="Aur dikhao (%d aur)" % self.PAGE, background_color=GREY)
+            mb = Btn(text=tr("load_more", self.PAGE), background_color=GREY)
             mb.bind(on_release=lambda *a: self.more())
             g.add_widget(mb)
 
@@ -1902,16 +2312,16 @@ class BillsScreen(BoxLayout):
 # ---------------------------------------------------------------- Inventory
 class InvScreen(BoxLayout):
     FIELDS = [("name", "Item Name", "text"), ("hsn", "HSN / SAC", "text"), ("unit", "Unit", "spin", UNITS),
-              ("buy", "Purchase Price", "num"), ("sale", "Sale Price (GST se pehle)", "num"),
+              ("buy", "Purchase Price", "num"), ("sale", "Sale Price (Before GST)", "num"),
               ("gst", "GST %", "spin", GST_OPTS), ("warranty", "Default Warranty", "spin", WAR_OPTS),
-              ("stock", "Stock Qty", "num"), ("low", "Low stock alert (qty)", "num")]
+              ("stock", "Stock Qty", "num"), ("low", "Low Stock Alert (Qty)", "num")]
 
     def __init__(self, app, **kw):
         super().__init__(orientation="vertical", **kw)
         self.app = app
         top = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(6), padding=(dp(8), 0))
-        self.s = TI(hint_text="Search item...")
-        ad = Btn(text="+ Add", size_hint_x=.3)
+        self.s = TI(hint_text=tr("search_item"))
+        ad = Btn(text=tr("add_btn"), size_hint_x=.3)
         ad.bind(on_release=lambda *a: self.edit({}))
         top.add_widget(self.s)
         top.add_widget(ad)
@@ -1934,9 +2344,9 @@ class InvScreen(BoxLayout):
                 fmt(it["sale"]), fmt(it["buy"]), fmt(it["gst"]), war_text(it["warranty"]), fmt(it["stock"]), it["unit"]),
                 size_hint_y=None, height=dp(34), font_size=sp(12)))
             r = BoxLayout(size_hint_y=None, height=dp(34), spacing=dp(6))
-            e, d = Btn(text="Edit", height=dp(34)), Btn(text="Delete", height=dp(34), background_color=RED)
+            e, d = Btn(text=tr("edit_btn"), height=dp(34)), Btn(text=tr("del_btn"), height=dp(34), background_color=RED)
             e.bind(on_release=lambda x, it=it: self.edit(it))
-            d.bind(on_release=lambda x, it=it: confirm("Delete", "%s delete karein?" % it["name"], lambda: (
+            d.bind(on_release=lambda x, it=it: confirm(tr("del_btn"), "%s?" % it["name"], lambda: (
                 self.app.db.x("DELETE FROM items WHERE id=?", (it["id"],)), self.fill())))
             r.add_widget(e)
             r.add_widget(d)
@@ -1950,7 +2360,7 @@ class InvScreen(BoxLayout):
 
         def ok(d):
             if not d["name"]:
-                msg("Item", "Naam zaroori hai.")
+                msg(tr("inventory"), tr("name_req"))
                 return False
             vals = (d["name"], d["hsn"], d["unit"], num(d["buy"]), num(d["sale"]), pnum(d["gst"]),
                     int(pnum(d["warranty"])) if d["warranty"][0].isdigit() else 0, num(d["stock"]), num(d["low"]))
@@ -1961,7 +2371,7 @@ class InvScreen(BoxLayout):
                 self.app.db.x("INSERT INTO items(name,hsn,unit,buy,sale,gst,warranty,stock,low) VALUES(?,?,?,?,?,?,?,?,?)", vals)
             self.fill()
 
-        form("Item" if it else "Naya Item", self.FIELDS, ok, init)
+        form("Item", self.FIELDS, ok, init)
 
 
 # ---------------------------------------------------------------- Warranty
@@ -1969,7 +2379,7 @@ class WarScreen(BoxLayout):
     def __init__(self, app, **kw):
         super().__init__(orientation="vertical", **kw)
         self.app = app
-        self.s = TI(hint_text="Search: Serial / IMEI / item / customer", size_hint_y=None)
+        self.s = TI(hint_text=tr("search_war"), size_hint_y=None)
         self.add_widget(self.s)
         sv, self.g = scroll_list(8)
         self.add_widget(sv)
@@ -1996,13 +2406,12 @@ class WarScreen(BoxLayout):
                 badge = "[color=#1e8e4e][b]ACTIVE (%dd)[/b][/color]" % left
             c = card(112)
             c.add_widget(Lbl(text="[b]%s[/b]   %s" % (r["name"], badge), size_hint_y=None, height=dp(24)))
-            c.add_widget(Lbl(text="S/N: %s\nCustomer: %s %s   Bill: %s\nKharida: %s   Valid till: [b]%s[/b]  (%d Months)" % (
+            c.add_widget(Lbl(text="S/N: %s\nCustomer: %s %s   Bill: %s\nPurchased: %s   Valid till: [b]%s[/b]  (%d Months)" % (
                 r["serial"] or "-", r["cname"] or "-", r["cphone"] or "", r["no"], buy.strftime("%d-%m-%Y"),
                 till.strftime("%d-%m-%Y"), r["warranty"]), font_size=sp(12)))
             g.add_widget(c)
         if not rows:
-            g.add_widget(Lbl(text="Koi warranty item nahi mila. Bill banate waqt item me Warranty chuno.",
-                             size_hint_y=None, height=dp(50)))
+            g.add_widget(Lbl(text=tr("no_war"), size_hint_y=None, height=dp(50)))
 
 
 # ---------------------------------------------------------------- Khata
@@ -2016,7 +2425,7 @@ class KhataScreen(BoxLayout):
         self.app = app
         self.head = Lbl(text="", size_hint_y=None, height=dp(40), padding=(dp(8), 0))
         top = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(6), padding=(dp(8), 0))
-        ad = Btn(text="+ Nayi Party")
+        ad = Btn(text=tr("new_party"))
         ad.bind(on_release=lambda *a: self.edit({}))
         top.add_widget(ad)
         self.add_widget(self.head)
@@ -2031,20 +2440,21 @@ class KhataScreen(BoxLayout):
         ps = party_balances(self.app.db)
         rec = sum(p["bal"] for p in ps if p["bal"] > 0)
         pay = -sum(p["bal"] for p in ps if p["bal"] < 0)
-        self.head.text = "Lena hai: [b][color=#c0392b]Rs %.0f[/color][/b]     Dena hai: [b][color=#1e8e4e]Rs %.0f[/color][/b]" % (rec, pay)
+        self.head.text = "%s: [b][color=#c0392b]Rs %.0f[/color][/b]     %s: [b][color=#1e8e4e]Rs %.0f[/color][/b]" % (
+            tr("to_receive"), rec, tr("to_pay"), pay)
         for p in ps:
             c = card(120)
             bal = p["bal"]
-            btxt = ("[color=#c0392b]Lena hai Rs %.0f[/color]" % bal) if bal > 0 else (
-                ("[color=#1e8e4e]Dena hai Rs %.0f[/color]" % -bal) if bal < 0 else "Hisaab barabar")
+            btxt = ("[color=#c0392b]%s Rs %.0f[/color]" % (tr("to_receive"), bal)) if bal > 0 else (
+                ("[color=#1e8e4e]%s Rs %.0f[/color]" % (tr("to_pay"), -bal)) if bal < 0 else tr("settled"))
             c.add_widget(Lbl(text="[b]%s[/b] (%s)  %s" % (p["name"], p["kind"], p["phone"]), size_hint_y=None, height=dp(24)))
             c.add_widget(Lbl(text=btxt, size_hint_y=None, height=dp(24)))
             r = BoxLayout(size_hint_y=None, height=dp(38), spacing=dp(3))
-            for txt, fn, col in (("Jama", lambda p=p: self.entry(p, "Jama"), GREEN),
-                                 ("Udhaar", lambda p=p: self.entry(p, "Udhaar"), (.85, .45, .1, 1)),
-                                 ("History", lambda p=p: self.history(p), (.1, .5, .6, 1)),
-                                 ("Edit", lambda p=p: self.edit(p), None),
-                                 ("Del", lambda p=p: confirm("Delete", "%s aur uska hisaab delete karein?" % p["name"], lambda: self.delete(p)), RED)):
+            for txt, fn, col in ((tr("jama_btn"), lambda p=p: self.entry(p, "Jama"), GREEN),
+                                 (tr("udhaar_btn"), lambda p=p: self.entry(p, "Udhaar"), (.85, .45, .1, 1)),
+                                 (tr("hist_btn"), lambda p=p: self.history(p), (.1, .5, .6, 1)),
+                                 (tr("edit_btn"), lambda p=p: self.edit(p), None),
+                                 ("Del", lambda p=p: confirm(tr("del_btn"), "%s?" % p["name"], lambda: self.delete(p)), RED)):
                 bt = Btn(text=txt, height=dp(38), font_size=sp(11))
                 if col:
                     bt.background_color = col
@@ -2062,8 +2472,8 @@ class KhataScreen(BoxLayout):
                           (p["id"], d["d"] or date.today().isoformat(), kind, a, d["note"]))
             self.fill()
 
-        form("%s - %s" % ("Jama (payment mili/di)" if kind == "Jama" else "Udhaar add", p["name"]),
-             [("amount", "Amount Rs", "num"), ("d", "Tarikh (Date)", "date"), ("note", "Note", "text")], ok,
+        form("%s - %s" % (tr("jama_btn") if kind == "Jama" else tr("udhaar_btn"), p["name"]),
+             [("amount", tr("amount_lbl"), "num"), ("d", tr("bill_date"), "date"), ("note", tr("note_lbl"), "text")], ok,
              {"d": date.today().isoformat()})
 
     def history(self, p):
@@ -2074,9 +2484,9 @@ class KhataScreen(BoxLayout):
                              size_hint_y=None, height=dp(30), font_size=sp(13)))
         b = BoxLayout(orientation="vertical")
         b.add_widget(sv)
-        ok = Btn(text="Close")
+        ok = Btn(text=tr("close"))
         b.add_widget(ok)
-        pp = popup("Hisaab - " + p["name"], b, 520)
+        pp = popup(tr("hist_btn") + " - " + p["name"], b, 520)
         ok.bind(on_release=pp.dismiss)
 
     def delete(self, p):
@@ -2090,7 +2500,7 @@ class KhataScreen(BoxLayout):
 
         def ok(d):
             if not d["name"]:
-                msg("Party", "Naam zaroori hai.")
+                msg("Party", tr("name_req"))
                 return False
             v = (d["name"], d["phone"], d["gstin"].upper(), d["address"], d["state"], d["kind"])
             if p:
@@ -2108,7 +2518,7 @@ class ExpScreen(BoxLayout):
         super().__init__(orientation="vertical", **kw)
         self.app = app
         self.head = Lbl(text="", size_hint_y=None, height=dp(36), padding=(dp(8), 0))
-        ad = Btn(text="+ Kharcha Add karo")
+        ad = Btn(text=tr("add_exp"))
         ad.bind(on_release=lambda *a: self.add())
         self.add_widget(self.head)
         self.add_widget(ad)
@@ -2120,27 +2530,26 @@ class ExpScreen(BoxLayout):
         db, g = self.app.db, self.g
         g.clear_widgets()
         m1 = date.today().replace(day=1).isoformat()
-        self.head.text = "Is mahine ka kharcha: [b]Rs %.0f[/b]" % db.val("SELECT COALESCE(SUM(amount),0) FROM expenses WHERE d>=?", (m1,))
+        self.head.text = "%s: [b]Rs %.0f[/b]" % (tr("month_exp_lbl"), db.val("SELECT COALESCE(SUM(amount),0) FROM expenses WHERE d>=?", (m1,)))
         for e in db.q("SELECT * FROM expenses ORDER BY d DESC, id DESC LIMIT 60"):
             c = card(64, orientation="horizontal")
             c.add_widget(Lbl(text="[b]%s[/b]\n%s  %s" % (e["title"], e["d"], e["note"]), font_size=sp(13)))
             c.add_widget(Lbl(text="[b]Rs %.0f[/b]" % e["amount"], size_hint_x=.35, halign="right"))
             d = Btn(text="X", size_hint=(None, None), size=(dp(40), dp(40)), background_color=RED)
-            d.bind(on_release=lambda x, e=e: confirm("Delete", "Kharcha delete karein?", lambda: (db.x("DELETE FROM expenses WHERE id=?", (e["id"],)), self.fill())))
+            d.bind(on_release=lambda x, e=e: confirm(tr("del_btn"), "%s?" % e["title"], lambda: (db.x("DELETE FROM expenses WHERE id=?", (e["id"],)), self.fill())))
             c.add_widget(d)
             g.add_widget(c)
 
     def add(self):
         def ok(d):
             if not d["title"] or num(d["amount"]) <= 0:
-                msg("Kharcha", "Title aur amount daalo.")
                 return False
             self.app.db.x("INSERT INTO expenses(d,title,amount,note) VALUES(?,?,?,?)",
                           (d["d"] or date.today().isoformat(), d["title"], num(d["amount"]), d["note"]))
             self.fill()
 
-        form("Naya Kharcha", [("title", "Kharcha (Rent/Light/Chai...)", "text"), ("amount", "Amount Rs", "num"),
-                              ("d", "Tarikh (Date)", "date"), ("note", "Note", "text")], ok,
+        form(tr("new_exp"), [("title", tr("exp_title_lbl"), "text"), ("amount", tr("amount_lbl"), "num"),
+                             ("d", tr("bill_date"), "date"), ("note", tr("note_lbl"), "text")], ok,
              {"d": date.today().isoformat()})
 
 
@@ -2194,11 +2603,11 @@ class RepScreen(BoxLayout):
             g.add_widget(Lbl(text="HSN [b]%s[/b] @%s%%  Qty %s  Taxable %.2f  Tax %.2f" % (
                 r["hsn"] or "-", fmt(r["gst"]), fmt(r["qty"]), r["taxable"], r["tax"]), size_hint_y=None, height=dp(34), font_size=sp(12)))
         if not rep["hsn"]:
-            g.add_widget(Lbl(text="Is period me koi GST invoice nahi.", size_hint_y=None, height=dp(30)))
+            g.add_widget(Lbl(text="No GST invoices in this period.", size_hint_y=None, height=dp(30)))
         head("Export / Backup")
-        e = Btn(text="CSV Export (GSTR-1, HSN, Bills, Stock, Khata)")
+        e = Btn(text=tr("export_csv"))
         e.bind(on_release=lambda *a: self.export(d1, d2))
-        k = Btn(text="Database Backup", background_color=(.1, .5, .6, 1))
+        k = Btn(text=tr("db_backup"), background_color=(.1, .5, .6, 1))
         k.bind(on_release=lambda *a: self.backup())
         g.add_widget(e)
         g.add_widget(k)
@@ -2222,7 +2631,7 @@ class RepScreen(BoxLayout):
     def export(self, d1, d2):
         try:
             f = export_all(self.app.db, self.app.firm_id, d1, d2, out_dir())
-            msg("Export ho gaya", "%d CSV files save hui:\n%s" % (len(f), os.path.dirname(f[0])), 280)
+            msg("Export Complete", "%d CSV files saved at:\n%s" % (len(f), os.path.dirname(f[0])), 280)
         except Exception as e:
             msg("Error", str(e))
 
@@ -2233,7 +2642,7 @@ class RepScreen(BoxLayout):
             dst = sqlite3.connect(p)
             self.app.db.c.backup(dst)
             dst.close()
-            msg("Backup ho gaya", p, 260)
+            msg("Backup Complete", p, 260)
         except Exception as e:
             msg("Error", str(e))
 
@@ -2243,7 +2652,7 @@ class FirmScreen(BoxLayout):
     def __init__(self, app, **kw):
         super().__init__(orientation="vertical", **kw)
         self.app = app
-        ad = Btn(text="+ Nayi Firm")
+        ad = Btn(text=tr("new_firm"))
         ad.bind(on_release=lambda *a: app.edit_firm({}, cb=self.fill))
         self.add_widget(ad)
         sv, self.g = scroll_list(8)
@@ -2256,12 +2665,12 @@ class FirmScreen(BoxLayout):
         for f in app.db.q("SELECT * FROM firms ORDER BY id"):
             cur = f["id"] == app.firm_id
             c = card(120)
-            c.add_widget(Lbl(text="[b]%s[/b]  %s" % (f["name"], "[color=#1e8e4e](ACTIVE)[/color]" if cur else ""),
+            c.add_widget(Lbl(text="[b]%s[/b]  %s" % (f["name"], ("[color=#1e8e4e]%s[/color]" % tr("active_lbl")) if cur else ""),
                              size_hint_y=None, height=dp(24)))
             c.add_widget(Lbl(text="%s | %s | %s" % ("GST: " + f["gstin"] if f["gst_on"] else "Non-GST", f["state"], f["phone"]),
                              size_hint_y=None, height=dp(22), font_size=sp(12)))
             r = BoxLayout(size_hint_y=None, height=dp(40), spacing=dp(6))
-            u, e, d = Btn(text="Use", background_color=GREEN), Btn(text="Edit"), Btn(text="Delete", background_color=RED)
+            u, e, d = Btn(text=tr("use_btn"), background_color=GREEN), Btn(text=tr("edit_btn")), Btn(text=tr("del_btn"), background_color=RED)
             u.bind(on_release=lambda x, f=f: (app.set_firm(f["id"]), self.fill()))
             e.bind(on_release=lambda x, f=f: app.edit_firm(f, cb=self.fill))
             d.bind(on_release=lambda x, f=f: self.delete(f))
@@ -2273,9 +2682,9 @@ class FirmScreen(BoxLayout):
     def delete(self, f):
         db = self.app.db
         if db.val("SELECT COUNT(*) FROM firms") < 2:
-            return msg("Firm", "Kam se kam ek firm rehni chahiye.")
+            return msg("Firm", "At least one firm must remain.")
         if db.val("SELECT COUNT(*) FROM bills WHERE firm_id=?", (f["id"],)):
-            return msg("Firm", "Is firm ke bills hain, isliye delete nahi ho sakti.")
+            return msg("Firm", "Cannot delete a firm that has existing bills.")
 
         def go():
             db.x("DELETE FROM firms WHERE id=?", (f["id"],))
@@ -2283,7 +2692,7 @@ class FirmScreen(BoxLayout):
                 self.app.set_firm(db.val("SELECT MIN(id) FROM firms"))
             self.fill()
 
-        confirm("Delete", "%s delete karein?" % f["name"], go)
+        confirm(tr("del_btn"), "%s?" % f["name"], go)
 
 
 # ---------------------------------------------------------------- License screen
@@ -2295,32 +2704,28 @@ class LicScreen(BoxLayout):
         self.add_widget(sv)
         active, exp, left = license_status(app.db)
         if active:
-            st = "[b][color=#1e8e4e]PRO ACTIVE[/color][/b]\nKey: %s\nValid till: [b]%s[/b]  (%d din baaki)" % (
+            st = "[b][color=#1e8e4e]PRO ACTIVE[/color][/b]\nKey: %s\nValid till: [b]%s[/b]  (%d days remaining)" % (
                 app.db.get("key"), fdate(exp.isoformat()), left)
         elif exp:
-            st = "[b][color=#c0392b]PRO EXPIRE ho gaya[/color][/b]  (%s ko)\nRenew ke liye nayi key daalo." % fdate(exp.isoformat())
+            st = "[b][color=#c0392b]PRO EXPIRED[/color][/b]  (%s)\nEnter a new key to renew." % fdate(exp.isoformat())
         else:
             st = "[b][color=#c0392b]FREE VERSION[/color][/b]"
         g.add_widget(Lbl(text=st, size_hint_y=None, height=dp(80), font_size=sp(16)))
         if not active or left <= RENEW_WINDOW_DAYS:
             self.key = TI(hint_text="VPRO-XXXX-XXXX-XXXX", write_tab=False)
             g.add_widget(self.key)
-            a = Btn(text="ACTIVATE" if not active else "RENEW (+%d mahine)" % LICENSE_MONTHS, background_color=GREEN, height=dp(50))
+            a = Btn(text="ACTIVATE" if not active else "RENEW (+%d Months)" % LICENSE_MONTHS, background_color=GREEN, height=dp(50))
             a.bind(on_release=lambda *x: self.activate())
             g.add_widget(a)
-            g.add_widget(Lbl(text="Key nahi hai?  Price: [b]%s[/b]" % PRO_PRICE_TEXT, size_hint_y=None, height=dp(30)))
-            b = Btn(text="Key Kharido (WhatsApp)", background_color=(.1, .6, .35, 1))
+            g.add_widget(Lbl(text="Price: [b]%s[/b]" % PRO_PRICE_TEXT, size_hint_y=None, height=dp(30)))
+            b = Btn(text=tr("buy_key"), background_color=(.1, .6, .35, 1))
             b.bind(on_release=lambda *x: app.buy())
             g.add_widget(b)
-        feats = ("[b]Pro me kya milta hai:[/b]\n- Unlimited bills (6 mahine)\n- GST Tax Invoice (CGST/SGST/IGST), Estimate, Challan\n"
-                 "- Inventory & HSN master, stock auto-minus, low-stock alert\n- Warranty & Serial/IMEI tracker\n"
-                 "- Parties / Khata udhaar ledger\n- Expenses\n- GSTR-1 + HSN reports\n- 80mm thermal receipt PDF\n"
-                 "- Multi-firm\n- CSV export & Backup")
+        feats = ("[b]Pro Features:[/b]\n- Unlimited bills (%d months)\n- GST Tax Invoice (CGST/SGST/IGST), Estimate, Challan\n"
+                 "- Inventory & HSN master, automatic stock deduction, low-stock alerts\n- Warranty & Serial/IMEI tracker\n"
+                 "- Parties / Customer & Supplier Ledger\n- Expense tracking\n- GSTR-1 + HSN reports\n- 80mm thermal receipt PDF\n"
+                 "- Multi-firm support\n- CSV export & Database Backup") % LICENSE_MONTHS
         g.add_widget(Lbl(text=feats, size_hint_y=None, height=dp(260), valign="top"))
-        if app.pro and False:
-            r = Btn(text="Key hatao (Free par jao)", background_color=GREY)
-            r.bind(on_release=lambda *x: confirm("Key", "Pro key hata dein?", app.deactivate))
-            g.add_widget(r)
 
     def activate(self):
         err = activate_license(self.app.db, self.key.text)
@@ -2328,16 +2733,23 @@ class LicScreen(BoxLayout):
             return msg("Key Error", err, 330)
         self.app.pro = license_status(self.app.db)[0]
         self.app.refresh_badge()
-        msg("Mubarak ho!", "Pro %d mahine ke liye unlock ho gaya!\nGST bill ke liye: Menu > Manage Firms > firm Edit karo > "
-                           "Registration = GST Registered + GSTIN daalo." % LICENSE_MONTHS, 330)
+        msg("Congratulations!", "Pro unlocked for %d months!" % LICENSE_MONTHS, 300)
         self.app.show("dash")
 
 
 # ---------------------------------------------------------------- App
-MENU = [("dash", "Dashboard", False), ("bill", "Create Bill / POS", False), ("bills", "Bills & Invoices", False),
-        ("inv", "Inventory & HSN", True), ("war", "Warranty Tracker", True), ("khata", "Parties / Khata", True),
-        ("exp", "Expenses", True), ("rep", "GST & Reports", True), ("firms", "Manage Firms", True),
-        ("lic", "Upgrade / Access Key", False)]
+MENU_KEYS = [
+    ("dash", "dashboard", False),
+    ("bill", "create_bill", False),
+    ("bills", "bills_list", False),
+    ("inv", "inventory", True),
+    ("war", "warranty", True),
+    ("khata", "khata", True),
+    ("exp", "expenses", True),
+    ("rep", "reports", True),
+    ("firms", "firms", True),
+    ("lic", "license", False),
+]
 SCREENS = {"dash": DashScreen, "bill": BillScreen, "bills": BillsScreen, "inv": InvScreen, "war": WarScreen,
            "khata": KhataScreen, "exp": ExpScreen, "rep": RepScreen, "firms": FirmScreen, "lic": LicScreen}
 
@@ -2346,21 +2758,26 @@ class VyaparApp(App):
     title = APP_NAME
 
     def build(self):
+        global LANG
         Window.clearcolor = (.96, .96, .98, 1)
         Window.softinput_mode = "below_target"
         self.db = DB(os.path.join(self.user_data_dir, "vyaparbill.db"))
+        LANG = self.db.get("lang", "en") or "en"
         self.pro = license_status(self.db)[0]
         fid = int(self.db.get("firm", 0) or 0)
         self.firm_id = fid if self.db.val("SELECT 1 FROM firms WHERE id=?", (fid,)) else self.db.val("SELECT MIN(id) FROM firms")
         self.cur = "dash"
         root = BoxLayout(orientation="vertical")
         bar = Panel(bg=(.27, .24, .78, 1), rad=0, size_hint_y=None, height=dp(54), padding=dp(6), spacing=dp(6))
-        mb = Btn(text="MENU", size_hint_x=None, width=dp(70), background_color=(1, 1, 1, .25))
-        mb.bind(on_release=lambda *a: self.drawer())
-        self.ttl = Lbl(text=APP_NAME, color=(1, 1, 1, 1), font_size=sp(17))
-        self.badge = Btn(text="", size_hint_x=None, width=dp(70), height=dp(34), pos_hint={"center_y": .5})
+        self.mb = Btn(text=tr("menu"), size_hint_x=None, width=dp(68), background_color=(1, 1, 1, .25))
+        self.mb.bind(on_release=lambda *a: self.drawer())
+        self.ttl = Lbl(text=APP_NAME, color=(1, 1, 1, 1), font_size=sp(16))
+        self.lang_btn = Btn(text="हिन्दी" if LANG == "en" else "EN", size_hint_x=None, width=dp(64),
+                            height=dp(34), pos_hint={"center_y": .5}, background_color=(.15, .5, .75, 1))
+        self.lang_btn.bind(on_release=lambda *a: self.toggle_lang())
+        self.badge = Btn(text="", size_hint_x=None, width=dp(62), height=dp(34), pos_hint={"center_y": .5})
         self.badge.bind(on_release=lambda *a: self.show("lic"))
-        for w in (mb, self.ttl, self.badge):
+        for w in (self.mb, self.ttl, self.lang_btn, self.badge):
             bar.add_widget(w)
         self.body = BoxLayout()
         root.add_widget(bar)
@@ -2376,7 +2793,14 @@ class VyaparApp(App):
         Clock.schedule_once(lambda dt: self.show("dash"), 0)
         return root
 
-    # ---- state helpers
+    def toggle_lang(self):
+        global LANG
+        LANG = "hi" if LANG == "en" else "en"
+        self.db.set("lang", LANG)
+        self.mb.text = tr("menu")
+        self.lang_btn.text = "हिन्दी" if LANG == "en" else "EN"
+        self.show(self.cur)
+
     def firm(self):
         return self.db.row("SELECT * FROM firms WHERE id=?", (self.firm_id,))
 
@@ -2391,27 +2815,36 @@ class VyaparApp(App):
     def show(self, name):
         self.pro = license_status(self.db)[0]
         self.refresh_badge()
-        if any(m[0] == name and m[2] for m in MENU) and not self.pro:
-            return self.upsell(dict((m[0], m[1]) for m in MENU)[name])
+        menu_map = {m[0]: (tr(m[1]), m[2]) for m in MENU_KEYS}
+        if name in menu_map and menu_map[name][1] and not self.pro:
+            return self.upsell(menu_map[name][0])
         self.cur = name
-        self.ttl.text = dict((m[0], m[1]) for m in MENU)[name]
+        self.ttl.text = menu_map.get(name, (APP_NAME, False))[0]
         self.body.clear_widgets()
         self.body.add_widget(SCREENS[name](self))
         gc.collect()
 
     def edit_bill(self, bid):
         self.cur = "bill"
-        self.ttl.text = "Bill Edit"
+        self.ttl.text = tr("bill_edit")
         self.body.clear_widgets()
         self.body.add_widget(BillScreen(self, edit_bid=bid))
+        gc.collect()
+
+    def repeat_bill(self, bid):
+        self.cur = "bill"
+        self.ttl.text = tr("create_bill")
+        self.body.clear_widgets()
+        self.body.add_widget(BillScreen(self, repeat_bid=bid))
         gc.collect()
 
     def drawer(self):
         mv = ModalView(size_hint=(.8, 1), anchor_x="left", background="", background_color=(1, 1, 1, 1),
                        overlay_color=(0, 0, 0, .5))
         b = BoxLayout(orientation="vertical", padding=dp(10), spacing=dp(6))
-        b.add_widget(Lbl(text="[b]Navigation[/b]\n%s" % self.firm()["name"], size_hint_y=None, height=dp(56), font_size=sp(18)))
-        for key, label, locked in MENU:
+        b.add_widget(Lbl(text="[b]%s[/b]\n%s" % (tr("navigation"), self.firm()["name"]), size_hint_y=None, height=dp(56), font_size=sp(18)))
+        for key, tkey, locked in MENU_KEYS:
+            label = tr(tkey)
             t = label + ("   [color=#c0392b][b]PRO[/b][/color]" if (locked and not self.pro) else "")
             bt = Btn(text=t, background_color=(.93, .94, 1, 1) if key != self.cur else (.82, .84, 1, 1), color=(.1, .1, .3, 1))
             bt.bind(on_release=lambda x, k=key: (mv.dismiss(), self.show(k)))
@@ -2429,18 +2862,18 @@ class VyaparApp(App):
 
     def upsell(self, feat=""):
         b = BoxLayout(orientation="vertical", spacing=dp(6))
-        b.add_widget(Lbl(text="[b]%s[/b]\nYe PRO feature hai. Unlock karne ke liye Access Key chahiye." % feat, valign="top"))
-        k, w, c = Btn(text="Access Key Daalo"), Btn(text="Key Kharido (WhatsApp)", background_color=(.1, .6, .35, 1)), \
-            Btn(text="Baad me", background_color=GREY)
+        b.add_widget(Lbl(text=tr("upsell_msg", feat), valign="top"))
+        k, w, c = Btn(text=tr("enter_key")), Btn(text=tr("buy_key"), background_color=(.1, .6, .35, 1)), \
+            Btn(text=tr("later"), background_color=GREY)
         for x in (k, w, c):
             b.add_widget(x)
-        p = popup("PRO Feature", b, 360)
+        p = popup(tr("pro_feature"), b, 360)
         k.bind(on_release=lambda *a: (p.dismiss(), self.show("lic")))
         w.bind(on_release=lambda *a: (p.dismiss(), self.buy()))
         c.bind(on_release=p.dismiss)
 
     def buy(self):
-        open_url("https://wa.me/%s?text=%s" % (SELLER_WHATSAPP, quote("Namaste, mujhe VyaparBill Pro ki Access Key chahiye.")))
+        open_url("https://wa.me/%s?text=%s" % (SELLER_WHATSAPP, quote("Hello, I would like to purchase a VyaparBill Pro Access Key.")))
 
     def deactivate(self):
         self.db.set("key", "")
@@ -2467,11 +2900,11 @@ class VyaparApp(App):
 
         def ok(d):
             if not d["name"]:
-                msg("Firm", "Naam zaroori hai.")
+                msg("Firm", tr("name_req"))
                 return False
             gst_on = 1 if d.get("gst_on", "").startswith("GST") else (f.get("gst_on", 0) if basic else 0)
             if gst_on and not d.get("gstin", f.get("gstin", "")):
-                msg("Firm", "GST Registered firm ke liye GSTIN daalo.")
+                msg("Firm", "GSTIN is required for a GST Registered firm.")
                 return False
             v = (d["name"], gst_on, d.get("gstin", f.get("gstin", "")).upper(), d["state"],
                  d.get("prefix", f.get("prefix", "INV")) or "INV", d["phone"], d["upi"], d["address"], d["terms"])
@@ -2487,7 +2920,6 @@ class VyaparApp(App):
 
         form("Firm Details", fields, ok, init)
 
-    # ---- Bill view (app ke andar, hamesha dikhta hai)
     def bill_data(self, bid):
         b = self.db.row("SELECT * FROM bills WHERE id=?", (bid,))
         lines = self.db.q("SELECT * FROM bill_items WHERE bill_id=? ORDER BY id", (bid,))
@@ -2502,37 +2934,36 @@ class VyaparApp(App):
             msg("Share Error", str(e), 300)
 
     def payments_popup(self, bid, cb=None):
-        """Kisht / jama: kitna mila, kitna baaki, har payment ka record."""
         db = self.db
         b0 = db.row("SELECT * FROM bills WHERE id=?", (bid,))
         if not b0 or b0["kind"] not in SALE:
-            return msg("Jama", "Estimate / Challan par payment nahi hoti.", 220)
+            return msg(tr("pay_btn"), "Payments are not applicable on Estimate / Challan.", 220)
         box = BoxLayout(orientation="vertical", spacing=dp(6))
         info = Lbl(text="", size_hint_y=None, height=dp(70), valign="top")
         box.add_widget(info)
-        box.add_widget(Lbl(text="[b]Payment record (jama)[/b]", size_hint_y=None, height=dp(22), font_size=sp(12)))
+        box.add_widget(Lbl(text="[b]%s[/b]" % tr("pay_record"), size_hint_y=None, height=dp(22), font_size=sp(12)))
         sv, g = scroll_list(2)
         box.add_widget(sv)
-        amt = TI(hint_text="Aaj kitne Rs mile?", input_filter="float")
+        amt = TI(hint_text=tr("amount_lbl"), input_filter="float")
         mode = Sp(text="Cash", values=["Cash", "UPI", "Card", "Bank"], size_hint_x=.35)
-        note = TI(hint_text="Note (optional)")
+        note = TI(hint_text=tr("note_lbl"))
         r1 = BoxLayout(size_hint_y=None, height=dp(42), spacing=dp(4))
         pdt = DateField(value=date.today().isoformat(), size_hint_x=.65)
         r1.add_widget(mode)
         r1.add_widget(pdt)
-        full = Btn(text="Poora baaki bharo", background_color=(.1, .5, .6, 1))
-        add = Btn(text="JAMA KARO", background_color=GREEN)
-        close = Btn(text="Close", background_color=GREY)
+        full = Btn(text="Fill Full Balance", background_color=(.1, .5, .6, 1))
+        add = Btn(text=tr("save"), background_color=GREEN)
+        close = Btn(text=tr("close"), background_color=GREY)
         for x in (amt, r1, note, full, add, close):
             box.add_widget(x)
-        p = popup("Payment / Jama", box, 3000)
+        p = popup(tr("pay_btn"), box, 680)
 
         def render():
             b = db.row("SELECT * FROM bills WHERE id=?", (bid,))
-            info.text = "[b]%s[/b]  %s\nTotal Rs %.2f     Mila Rs %.2f\n%s" % (
-                b["no"], escape_markup(b["cname"] or "Cash Customer"), b["total"], b["paid"],
-                ("[b][color=#c0392b]BAAKI Rs %.2f[/color][/b]" % b["due"]) if b["due"] > 0.005
-                else "[b][color=#1e8e4e]POORA PAID[/color][/b]")
+            info.text = "[b]%s[/b]  %s\nTotal Rs %.2f     %s Rs %.2f\n%s" % (
+                b["no"], escape_markup(b["cname"] or tr("cash_cust")), b["total"], tr("received_lbl"), b["paid"],
+                ("[b][color=#c0392b]%s Rs %.2f[/color][/b]" % (tr("due_lbl"), b["due"])) if b["due"] > 0.005
+                else ("[b][color=#1e8e4e]%s[/color][/b]" % tr("fully_paid")))
             g.clear_widgets()
             for pm in db.q("SELECT * FROM payments WHERE bill_id=? ORDER BY id", (bid,)):
                 r = BoxLayout(size_hint_y=None, height=dp(34), spacing=dp(4))
@@ -2540,12 +2971,12 @@ class VyaparApp(App):
                                                                      escape_markup(pm["note"] or "")), font_size=sp(12)))
                 x = Btn(text="X", size_hint_x=None, width=dp(36), height=dp(34), background_color=RED)
                 x.bind(on_release=lambda i, pid=pm["id"]: confirm(
-                    "Payment hatao", "Ye payment entry hata dein?",
+                    tr("del_btn"), "Delete this payment record?",
                     lambda: (delete_payment(db, pid), render(), cb() if cb else None)))
                 r.add_widget(x)
                 g.add_widget(r)
             if not g.children:
-                g.add_widget(Lbl(text="Abhi koi payment nahi.", size_hint_y=None, height=dp(30), font_size=sp(12)))
+                g.add_widget(Lbl(text=tr("no_pay_yet"), size_hint_y=None, height=dp(30), font_size=sp(12)))
             if b["due"] <= 0.005:
                 full.disabled = add.disabled = True
             else:
@@ -2558,7 +2989,7 @@ class VyaparApp(App):
         def do_add(*a):
             err = add_payment(db, bid, amt.text, mode.text, note.text.strip(), pdt.value)
             if err:
-                return msg("Payment", err, 260)
+                return msg(tr("pay_btn"), err, 260)
             amt.text = ""
             note.text = ""
             render()
@@ -2571,7 +3002,7 @@ class VyaparApp(App):
         render()
 
     def view_bill(self, bid, thermal=False):
-        """Asli bill jaisa preview + PDF save + Print + Jama."""
+        """Full-Page Invoice Preview + PDF Save + Print + Payment."""
         if thermal and not self.pro:
             return self.upsell("80mm Thermal Print")
         b, lines, firm = self.bill_data(bid)
@@ -2582,43 +3013,44 @@ class VyaparApp(App):
         inter = (b["igst"] or 0) > 0
         title = {"GST Invoice": "TAX INVOICE", "Cash Memo": "CASH MEMO / BILL OF SUPPLY",
                  "Estimate": "ESTIMATE / QUOTATION", "Challan": "DELIVERY CHALLAN"}[b["kind"]]
-        paper = Sheet(bg=(1, 1, 1, 1), rad=0, orientation="vertical", size_hint_y=None, padding=dp(8), spacing=dp(0))
-        paper.bind(minimum_height=paper.setter("height"))
-        fs = sp(10) if thermal else sp(11)
 
-        def line(text, h=18, **k):
+        paper = Sheet(bg=(1, 1, 1, 1), rad=0, orientation="vertical", size_hint_y=None, padding=dp(12), spacing=dp(0))
+        paper.bind(minimum_height=paper.setter("height"))
+        fs = sp(11) if thermal else sp(12)
+
+        def line(text, h=22, **k):
             k.setdefault("font_size", fs)
             paper.add_widget(Cell(border=False, text=text, size_hint_y=None, height=dp(h), **k))
 
         def hrow(cells, h, fills=None):
             r = BoxLayout(size_hint_y=None, height=dp(h))
             for i, (t, w, al) in enumerate(cells):
-                r.add_widget(Cell(text=t, size_hint_x=w, halign=al, font_size=sp(10),
+                r.add_widget(Cell(text=t, size_hint_x=w, halign=al, font_size=sp(11),
                                   fill=(fills[i] if fills else None)))
             paper.add_widget(r)
 
-        line("[b]%s[/b]" % E(firm["name"]), 30, font_size=sp(17), halign="center")
+        line("[b]%s[/b]" % E(firm["name"]), 34, font_size=sp(19), halign="center")
         if firm.get("address"):
-            line(E(firm["address"]), 30, halign="center", font_size=sp(10))
+            line(E(firm["address"]), 32, halign="center", font_size=sp(11))
         info = []
         if firm.get("phone"):
             info.append("Ph: " + firm["phone"])
         if firm.get("gst_on") and firm.get("gstin"):
             info.append("GSTIN: " + firm["gstin"])
         if info:
-            line(E("   ".join(info)), 18, halign="center", font_size=sp(10))
-        paper.add_widget(Cell(text="[b]%s[/b]" % title, size_hint_y=None, height=dp(28), halign="center",
-                              font_size=sp(13), fill=(.88, .9, 1, 1)))
-        left = "[b]Bill To:[/b] %s" % E(b["cname"] or "Cash Customer")
+            line(E("   ".join(info)), 22, halign="center", font_size=sp(11))
+        paper.add_widget(Cell(text="[b]%s[/b]" % title, size_hint_y=None, height=dp(32), halign="center",
+                              font_size=sp(14), fill=(.88, .9, 1, 1)))
+        left = "[b]Bill To:[/b] %s" % E(b["cname"] or tr("cash_cust"))
         for k, lbl in (("cphone", "Phone"), ("cgstin", "GSTIN"), ("caddr", "Address")):
             if b.get(k):
                 left += "\n%s: %s" % (lbl, E(b[k]))
         right = "[b]No:[/b] %s\n[b]Date:[/b] %s" % (E(b["no"]), b["d"])
         if b.get("cstate") and gstmode:
             right += "\nPlace of Supply:\n%s" % E(b["cstate"])
-        ir = BoxLayout(size_hint_y=None, height=dp(78))
-        ir.add_widget(Cell(text=left, size_hint_x=.6, font_size=sp(10), valign="top"))
-        ir.add_widget(Cell(text=right, size_hint_x=.4, font_size=sp(10), valign="top"))
+        ir = BoxLayout(size_hint_y=None, height=dp(84))
+        ir.add_widget(Cell(text=left, size_hint_x=.6, font_size=sp(11), valign="top"))
+        ir.add_widget(Cell(text=right, size_hint_x=.4, font_size=sp(11), valign="top"))
         paper.add_widget(ir)
         G = (.92, .92, .94, 1)
         if thermal:
@@ -2626,7 +3058,7 @@ class VyaparApp(App):
         else:
             cols = [("#", .06, "center"), ("Item", .32, "left"), ("Qty", .11, "center"), ("Rate", .15, "right"),
                     ("Disc%", .09, "center"), ("GST%", .09, "center"), ("Amount", .18, "right")]
-        hrow([("[b]%s[/b]" % c[0], c[1], c[2]) for c in cols], 24, [G] * len(cols))
+        hrow([("[b]%s[/b]" % c[0], c[1], c[2]) for c in cols], 28, [G] * len(cols))
         for i, l in enumerate(lines, 1):
             ex = []
             if l.get("hsn") and not thermal:
@@ -2639,14 +3071,14 @@ class VyaparApp(App):
                 except Exception:
                     till = "-"
                 ex.append("Warranty %d M (till %s)" % (int(l["warranty"]), till))
-            name = E(l["name"]) + (("\n[size=9sp][color=#555555]%s[/color][/size]" % E(" | ".join(ex))) if ex else "")
+            name = E(l["name"]) + (("\n[size=10sp][color=#555555]%s[/color][/size]" % E(" | ".join(ex))) if ex else "")
             qty = "%s %s" % (fmt(l["qty"]), E(l.get("unit", "")))
             if thermal:
                 vals = [name, qty, "%.2f" % l["rate"], "[b]%.2f[/b]" % l["amount"]]
             else:
                 vals = [str(i), name, qty, "%.2f" % l["rate"], fmt(l["disc"]) if l["disc"] else "-",
                         fmt(l["gst"]) if gstmode else "-", "[b]%.2f[/b]" % l["amount"]]
-            hrow([(v, c[1], c[2]) for v, c in zip(vals, cols)], 46 if ex else 30)
+            hrow([(v, c[1], c[2]) for v, c in zip(vals, cols)], 50 if ex else 34)
         rows = []
         if gstmode:
             rows.append(("Taxable Value", "%.2f" % b["taxable"]))
@@ -2660,60 +3092,63 @@ class VyaparApp(App):
         if b["roundoff"]:
             rows.append(("Round Off", "%.2f" % b["roundoff"]))
         rows.append(("[b]GRAND TOTAL[/b]", "[b]Rs %.2f[/b]" % b["total"]))
-        tb = BoxLayout(size_hint_y=None, height=dp(max(58, 22 * len(rows))))
+        tb = BoxLayout(size_hint_y=None, height=dp(max(64, 24 * len(rows))))
         tb.add_widget(Cell(text="[b]Amount in words:[/b]\n[i]%s[/i]" % inr_words(b["total"]), size_hint_x=.5,
-                           font_size=sp(10), valign="top"))
+                           font_size=sp(11), valign="top"))
         rb = BoxLayout(orientation="vertical", size_hint_x=.5)
         for a_, v_ in rows:
             rr = BoxLayout()
-            rr.add_widget(Cell(text=a_, halign="right", size_hint_x=.55, font_size=sp(10)))
-            rr.add_widget(Cell(text=v_, halign="right", size_hint_x=.45, font_size=sp(10)))
+            rr.add_widget(Cell(text=a_, halign="right", size_hint_x=.55, font_size=sp(11)))
+            rr.add_widget(Cell(text=v_, halign="right", size_hint_x=.45, font_size=sp(11)))
             rb.add_widget(rr)
         tb.add_widget(rb)
         paper.add_widget(tb)
         if sale:
-            paper.add_widget(Widget(size_hint_y=None, height=dp(8)))
-            paper.add_widget(Cell(text="[b]PAYMENT RECORD (Jama / Kisht)[/b]", size_hint_y=None, height=dp(24),
-                                  halign="center", font_size=sp(11), fill=(1, .96, .8, 1)))
+            paper.add_widget(Widget(size_hint_y=None, height=dp(10)))
+            paper.add_widget(Cell(text="[b]%s[/b]" % tr("pay_record"), size_hint_y=None, height=dp(26),
+                                  halign="center", font_size=sp(12), fill=(1, .96, .8, 1)))
             hrow([("[b]Date[/b]", .28, "left"), ("[b]Mode[/b]", .2, "left"), ("[b]Note[/b]", .27, "left"),
-                  ("[b]Amount[/b]", .25, "right")], 22, [G] * 4)
+                  ("[b]Amount[/b]", .25, "right")], 24, [G] * 4)
             for p_ in pays:
                 hrow([(p_["d"], .28, "left"), (E(p_["mode"]), .2, "left"), (E(p_["note"] or ""), .27, "left"),
-                      ("%.2f" % p_["amount"], .25, "right")], 22)
+                      ("%.2f" % p_["amount"], .25, "right")], 24)
             if not pays:
-                hrow([("Abhi koi payment nahi", 1, "left")], 22)
-            hrow([("[b]Total Mila[/b]", .75, "right"), ("[b]Rs %.2f[/b]" % b["paid"], .25, "right")], 24)
+                hrow([(tr("no_pay_yet"), 1, "left")], 24)
+            hrow([("[b]%s[/b]" % tr("total_received"), .75, "right"), ("[b]Rs %.2f[/b]" % b["paid"], .25, "right")], 26)
             if b["due"] > 0.005:
-                hrow([("[b][color=#c0392b]BAAKI (Remaining)[/color][/b]", .6, "right"),
-                      ("[b][color=#c0392b]Rs %.2f[/color][/b]" % b["due"], .4, "right")], 30, [(1, .88, .88, 1)] * 2)
+                hrow([("[b][color=#c0392b]%s[/color][/b]" % tr("rem_due"), .6, "right"),
+                      ("[b][color=#c0392b]Rs %.2f[/color][/b]" % b["due"], .4, "right")], 32, [(1, .88, .88, 1)] * 2)
             else:
-                hrow([("[b][color=#1e8e4e]POORA PAID[/color][/b]", 1, "center")], 28, [(.88, 1, .9, 1)])
+                hrow([("[b][color=#1e8e4e]%s[/color][/b]" % tr("fully_paid").upper(), 1, "center")], 30, [(.88, 1, .9, 1)])
             if b.get("refund"):
-                hrow([("Change wapas diya", .75, "right"), ("%.2f" % b["refund"], .25, "right")], 22)
-        paper.add_widget(Widget(size_hint_y=None, height=dp(6)))
+                hrow([(tr("change_ret"), .75, "right"), ("%.2f" % b["refund"], .25, "right")], 24)
+        paper.add_widget(Widget(size_hint_y=None, height=dp(10)))
         if firm.get("upi"):
-            line("UPI: %s" % E(firm["upi"]), 18, font_size=sp(10))
-        line(E(firm.get("terms") or "Thank you! Visit again."), 32, font_size=sp(9))
-        line("[b]For %s[/b]\n\nAuthorised Signatory" % E(firm["name"]), 52, halign="right", font_size=sp(10))
-        sv = ScrollView()
+            line("UPI: %s" % E(firm["upi"]), 22, font_size=sp(11))
+        line(E(firm.get("terms") or tr("default_terms")), 34, font_size=sp(10))
+        line("[b]For %s[/b]\n\n%s" % (E(firm["name"]), tr("auth_sign")), 56, halign="right", font_size=sp(11))
+
+        sv = ScrollView(size_hint=(1, 1))
         sv.add_widget(paper)
-        box = BoxLayout(orientation="vertical", spacing=dp(6))
+        box = BoxLayout(orientation="vertical", spacing=dp(6), padding=dp(4))
         box.add_widget(sv)
-        r1 = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(6))
-        r2 = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(6))
-        b_pdf = Btn(text="PDF Save")
-        b_prn = Btn(text="Print", background_color=(.1, .5, .6, 1))
-        b_shr = Btn(text="Share", background_color=GREEN)
-        b_jma = Btn(text="Jama +", background_color=(.85, .45, .1, 1))
+        r1 = BoxLayout(size_hint_y=None, height=dp(46), spacing=dp(6))
+        r2 = BoxLayout(size_hint_y=None, height=dp(46), spacing=dp(6))
+        b_pdf = Btn(text=tr("pdf_save"))
+        b_prn = Btn(text=tr("print_btn"), background_color=(.1, .5, .6, 1))
+        b_shr = Btn(text=tr("share_btn"), background_color=GREEN)
+        b_jma = Btn(text=tr("pay_plus"), background_color=(.85, .45, .1, 1))
         b_mm = Btn(text="A4" if thermal else "80mm" + ("" if self.pro else " (PRO)"), background_color=(.4, .4, .6, 1))
-        b_cls = Btn(text="Close", background_color=GREY)
+        b_cls = Btn(text=tr("close"), background_color=GREY)
         for x in (b_pdf, b_prn, b_shr):
             r1.add_widget(x)
         for x in (b_jma, b_mm, b_cls):
             r2.add_widget(x)
         box.add_widget(r1)
         box.add_widget(r2)
-        p = popup(("80mm  " if thermal else "A4  ") + b["no"], box, 3000, w=.97)
+
+        # Full-screen popup (size_hint=(1, 1)) so print preview occupies the complete page
+        p = popup(("80mm  " if thermal else "Full Page A4  -  ") + b["no"], box, full=True)
         b_pdf.bind(on_release=lambda *a: self.save_pdf(bid, thermal))
         b_prn.bind(on_release=lambda *a: self.print_bill(bid, thermal))
         b_shr.bind(on_release=lambda *a: self.share_bill_text(bid))
@@ -2729,18 +3164,18 @@ class VyaparApp(App):
         except Exception as e:
             return msg("PDF Error", str(e), 300)
         box = BoxLayout(orientation="vertical", spacing=dp(6))
-        box.add_widget(Lbl(text="[b]PDF save ho gayi![/b]\n%s" % escape_markup(path), valign="top"))
-        o = Btn(text="PDF Kholo")
-        c = Btn(text="OK", background_color=GREY)
+        box.add_widget(Lbl(text="[b]PDF Saved![/b]\n%s" % escape_markup(path), valign="top"))
+        o = Btn(text="Open PDF")
+        c = Btn(text=tr("ok"), background_color=GREY)
         box.add_widget(o)
         box.add_widget(c)
-        pp = popup("PDF Save", box, 330)
+        pp = popup(tr("pdf_save"), box, 330)
 
         def opn(*a):
             try:
                 open_file(path)
             except Exception as e:
-                msg("PDF", "Viewer nahi mila. File yahan hai:\n%s\n(%s)" % (path, e), 320)
+                msg("PDF", "File saved at:\n%s\n(%s)" % (path, e), 320)
 
         o.bind(on_release=opn)
         c.bind(on_release=pp.dismiss)
@@ -2753,9 +3188,8 @@ class VyaparApp(App):
             pays = self.db.q("SELECT * FROM payments WHERE bill_id=? ORDER BY id", (bid,))
             android_print(bill_html(b, lines, firm, pays, thermal), "Bill " + b["no"])
         except Exception as e:
-            msg("Print", "Seedha print nahi ho paya.\n(%s)\n\nPDF Save karke PDF viewer ke menu se Print karo." % e, 340)
+            msg(tr("print_btn"), "Direct print unavailable.\n(%s)\n\nPlease use 'Save PDF' and print from your PDF viewer." % e, 340)
 
-    # ---- PDF
     def pdf(self, bid, thermal=False):
         b = self.db.row("SELECT * FROM bills WHERE id=?", (bid,))
         lines = self.db.q("SELECT * FROM bill_items WHERE bill_id=? ORDER BY id", (bid,))
@@ -2773,8 +3207,10 @@ class VyaparApp(App):
         try:
             open_file(p, share=share)
         except Exception as e:
-            msg("PDF save ho gayi", "File yahan hai:\n%s\n\n(Open nahi hui: %s)" % (p, e), 320)
+            msg("PDF Saved", "File saved at:\n%s\n(%s)" % (p, e), 320)
 
 
 if __name__ == "__main__":
     VyaparApp().run()
+
+
