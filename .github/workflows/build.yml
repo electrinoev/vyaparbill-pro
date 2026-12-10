@@ -12,13 +12,21 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-      - name: Install Cordova & Build
+      - name: Create Cordova Project & Build
         run: |
           npm install -g cordova
+          cordova create build_app com.vyapar.bill "VyaparBill Pro"
+          rm -rf build_app/www/*
+          if [ -f "index.html" ]; then
+            cp index.html build_app/www/index.html
+          elif [ -f "www/index.html" ]; then
+            cp -r www/* build_app/www/
+          fi
+          cd build_app
           cordova platform add android
           cordova build android
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: VyaparBill-APK
-          path: platforms/android/app/build/outputs/apk/debug/app-debug.apk
+          path: build_app/platforms/android/app/build/outputs/apk/debug/app-debug.apk
