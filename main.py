@@ -6,19 +6,21 @@ Key generator (seller side):          python main.py genkey 5
 """
 import os, gc, sys, re, csv, json, hmac, shutil, sqlite3, hashlib, calendar, webbrowser
 from datetime import date, datetime, timedelta
-from urllib.parse import quote
+from urllib.parse import quote, urlopen
 
 # =====================================================================
-#  SETTINGS  (Update these 3 values before building)
+#  SETTINGS  (Update these values before building)
 # =====================================================================
 APP_NAME = "VyaparBill Pro"
 SELLER_WHATSAPP = "918941875809"     # <-- WhatsApp number with country code, without +
-PRO_PRICE_TEXT = "Rs 999 (6 Months)" # <-- Price text
+PRO_ORIGINAL_PRICE_TEXT = "Rs 3,999 (1 Month)"
+PRO_PRICE_TEXT = "Only Rs 999 for 6 Months" # <-- Offer price text
 LICENSE_MONTHS = 6                   # License validity in months from activation
+FREE_TRIAL_DAYS = 7                  # Free Pro trial days on first install
 RENEW_WINDOW_DAYS = 30               # Days before expiry when renewal is allowed
 VERIFY_URL = ""                      # Optional server URL for online verification
 SECRET = b"RAHUL-THIS-SECRET-CODE-BUILD-2026"   # <-- Change secret before build
-FREE_BILL_LIMIT = 15                 # Max bills in free version (0 = unlimited)
+FREE_BILL_LIMIT = 15                 # Max bills in free version after trial (0 = unlimited)
 
 # =====================================================================
 #  LICENSE (HMAC based)   key format: VPRO-XXXX-XXXX-XXXX
@@ -65,7 +67,6 @@ def online_verify(key):
     if not VERIFY_URL:
         return True
     try:
-        from urllib.request import urlopen
         with urlopen(VERIFY_URL + ("&" if "?" in VERIFY_URL else "?") + "key=" + quote(key), timeout=6) as r:
             return bool(json.loads(r.read().decode("utf-8")).get("valid", False))
     except Exception:
@@ -103,6 +104,7 @@ STRINGS = {
         "menu": "MENU",
         "navigation": "Navigation",
         "free_banner": "[b]FREE Version[/b]: Dashboard, Bill Creation, and Bills List are free.\nUpgrade to Pro for GST, Inventory, Warranty, Ledger, and Reports.",
+        "trial_banner": "[b][color=#0f766e]7-DAY FREE PRO TRIAL ACTIVE[/color][/b] (%d days left)\nAll Pro features unlocked for 7 days. %s — Hurry!",
         "upgrade_btn": "Upgrade to Pro / Enter Access Key",
         "pro_expiring": "[color=#c0392b][b]Pro expires in %d days (%s). Please renew.[/b][/color]",
         "today_sale": "Today's Sale",
@@ -228,10 +230,12 @@ STRINGS = {
         "yesterday": "Yesterday",
         "clear_date": "Clear Date (Show All)",
         "pro_feature": "PRO Feature",
-        "upsell_msg": "[b]%s[/b]\nThis is a PRO feature. Enter an Access Key to unlock.",
+        "upsell_msg": "[b]%s[/b]\nThis is a PRO feature. Enter an Access Key to unlock.\nOffer: [s]%s[/s] -> [b][color=#0f766e]%s[/color][/b] — Hurry!",
         "enter_key": "Enter Access Key",
         "buy_key": "Buy Key (WhatsApp)",
         "later": "Later",
+        "daily_offer_title": "Special Pro Offer — Hurry!",
+        "daily_offer_msg": "[b][color=#1e1b4b]Unlock VyaparBill Pro![/color][/b]\n\nBuy Pro:  [s][color=#c0392b]%s[/color][/s]\nSpecial Offer:  [b][color=#0f766e]%s[/color][/b]\n\n[b]HURRY![/b] Limited time offer for 6 months full access.",
         "cash_cust": "Cash Customer",
         "pay_record": "PAYMENT RECORD",
         "no_pay_yet": "No payments recorded yet.",
@@ -240,6 +244,8 @@ STRINGS = {
         "change_ret": "Change Returned",
         "auth_sign": "Authorised Signatory",
         "default_terms": "Thank you! Visit again.",
+        "font_missing_title": "Hindi Font Missing",
+        "font_missing_msg": "Devanagari font was not found on this device.\nDownloading font automatically if internet is available, or place 'NotoSansDevanagari-Regular.ttf' in the app folder.",
     },
     "hi": {
         "dashboard": "मुख्य पृष्ठ",
@@ -255,6 +261,7 @@ STRINGS = {
         "menu": "मेनू",
         "navigation": "विकल्प सूची",
         "free_banner": "[b]निःशुल्क संस्करण[/b]: मुख्य पृष्ठ, बिल बनाना और बिल सूची निःशुल्क हैं।\nजीएसटी, स्टॉक, वारंटी, बहीखाता और रिपोर्ट के लिए प्रो कुंजी प्राप्त करें।",
+        "trial_banner": "[b][color=#0f766e]7-दिन का निःशुल्क प्रो ट्रायल सक्रिय[/color][/b] (%d दिन शेष)\n7 दिनों तक सभी प्रो सुविधाएं उपलब्ध हैं। %s — जल्दी करें!",
         "upgrade_btn": "प्रो संस्करण लें / कुंजी दर्ज करें",
         "pro_expiring": "[color=#c0392b][b]प्रो सदस्यता %d दिनों में समाप्त होगी (%s)। कृपया नवीनीकरण करें।[/b][/color]",
         "today_sale": "आज की बिक्री",
@@ -380,10 +387,12 @@ STRINGS = {
         "yesterday": "कल",
         "clear_date": "तिथि हटाएं (सभी दिखाएं)",
         "pro_feature": "प्रो सुविधा",
-        "upsell_msg": "[b]%s[/b]\nयह एक प्रो सुविधा है। इसे खोलने के लिए एक्सेस कुंजी दर्ज करें।",
+        "upsell_msg": "[b]%s[/b]\nयह एक प्रो सुविधा है। इसे खोलने के लिए एक्सेस कुंजी दर्ज करें।\nऑफर: [s]%s[/s] -> [b][color=#0f766e]%s[/color][/b] — जल्दी करें!",
         "enter_key": "एक्सेस कुंजी दर्ज करें",
         "buy_key": "कुंजी खरीदें (व्हाट्सएप)",
         "later": "बाद में",
+        "daily_offer_title": "विशेष प्रो ऑफर — जल्दी करें!",
+        "daily_offer_msg": "[b][color=#1e1b4b]VyaparBill Pro अनलॉक करें![/color][/b]\n\nखरीदें प्रो:  [s][color=#c0392b]%s[/color][/s]\nविशेष ऑफर:  [b][color=#0f766e]%s[/color][/b]\n\n[b]जल्दी करें![/b] 6 महीने के लिए विशेष ऑफर।",
         "cash_cust": "नकद ग्राहक",
         "pay_record": "भुगतान विवरण",
         "no_pay_yet": "अभी तक कोई भुगतान दर्ज नहीं है।",
@@ -392,6 +401,8 @@ STRINGS = {
         "change_ret": "वापस लौटाई गई राशि",
         "auth_sign": "अधिकृत हस्ताक्षरकर्ता",
         "default_terms": "धन्यवाद! पुनः पधारें।",
+        "font_missing_title": "हिन्दी फ़ॉन्ट उपलब्ध नहीं है",
+        "font_missing_msg": "आपके फ़ोन पर देवनागरी फ़ॉन्ट नहीं मिला।\nइंटरनेट उपलब्ध होने पर फ़ॉन्ट स्वतः डाउनलोड हो रहा है, या ऐप फ़ोल्डर में 'NotoSansDevanagari-Regular.ttf' फ़ाइल रखें।",
     }
 }
 
@@ -406,6 +417,105 @@ def tr(key, *args):
         except Exception:
             return txt
     return txt
+
+
+# =====================================================================
+#  UNICODE / HINDI FONT RESOLVER (Fixes box rendering on Android/Pydroid)
+# =====================================================================
+_APP_DIR = os.path.dirname(os.path.abspath(__file__))
+_FONT_CANDIDATES = [
+    os.path.join(_APP_DIR, "NotoSansDevanagari-Regular.ttf"),
+    os.path.join(_APP_DIR, "NotoSansDevanagari.ttf"),
+    os.path.join(_APP_DIR, "Mangal.ttf"),
+    os.path.join(_APP_DIR, "unicode.ttf"),
+    "/system/fonts/NotoSansDevanagari-Regular.ttf",
+    "/system/fonts/NotoSansDevanagariUI-Regular.ttf",
+    "/system/fonts/NotoSerifDevanagari-Regular.ttf",
+    "/system/fonts/DroidSansDevanagari-Regular.ttf",
+    "/system/fonts/KohinoorDevanagari-Regular.ttf",
+    "/system/fonts/Hind-Regular.ttf",
+    "/system/fonts/SamsungSans-Regular.ttf",
+    "/system/fonts/DroidSansFallback.ttf",
+    "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf",
+    "/usr/share/fonts/truetype/noto/NotoSansDevanagariUI-Regular.ttf",
+    "/usr/share/fonts/opentype/noto/NotoSansDevanagari-Regular.otf",
+    "/usr/share/fonts/truetype/lohit-devanagari/Lohit-Devanagari.ttf",
+    "C:/Windows/Fonts/mangal.ttf",
+    "C:/Windows/Fonts/Nirmala.ttf",
+    "C:/Windows/Fonts/kokila.ttf",
+    "/Library/Fonts/Arial Unicode.ttf",
+    "/System/Library/Fonts/Kohinoor.ttc",
+]
+
+
+def _scan_system_devanagari_fonts():
+    search_dirs = ["/system/fonts", "/product/fonts", "/usr/share/fonts", "C:/Windows/Fonts"]
+    keywords = ("devanagari", "mangal", "nirmala", "kohinoor", "lohit", "hind", "poppins", "noto")
+    found = []
+    for d in search_dirs:
+        if not os.path.isdir(d):
+            continue
+        try:
+            for root_dir, _, files in os.walk(d):
+                for fn in files:
+                    low = fn.lower()
+                    if low.endswith(".ttf") and any(k in low for k in keywords):
+                        full = os.path.join(root_dir, fn)
+                        score = 0 if any(x in low for x in ("devanagari", "mangal", "nirmala", "lohit", "kohinoor")) else 1
+                        found.append((score, full))
+        except Exception:
+            continue
+    found.sort(key=lambda x: x[0])
+    return [f[1] for f in found]
+
+
+def find_unicode_font(extra_dir=None):
+    cands = []
+    if extra_dir:
+        cands.extend([
+            os.path.join(extra_dir, "NotoSansDevanagari-Regular.ttf"),
+            os.path.join(extra_dir, "unicode.ttf"),
+        ])
+    cands.extend(_FONT_CANDIDATES)
+    for f in cands:
+        if os.path.isfile(f) and os.path.getsize(f) > 10240:
+            return f
+    for f in _scan_system_devanagari_fonts():
+        if os.path.isfile(f) and os.path.getsize(f) > 10240:
+            return f
+    return None
+
+
+def ensure_hindi_font(target_dir, on_ready=None):
+    existing = find_unicode_font(target_dir)
+    if existing:
+        return existing
+    os.makedirs(target_dir, exist_ok=True)
+    dest = os.path.join(target_dir, "NotoSansDevanagari-Regular.ttf")
+    urls = [
+        "https://raw.githubusercontent.com/googlefonts/noto-fonts/main/hinted/ttf/NotoSansDevanagari/NotoSansDevanagari-Regular.ttf",
+        "https://github.com/google/fonts/raw/main/ofl/notosansdevanagari/NotoSansDevanagari%5Bwdth%2Cwght%5D.ttf",
+    ]
+
+    def worker():
+        for u in urls:
+            try:
+                with urlopen(u, timeout=12) as resp:
+                    data = resp.read()
+                if len(data) > 30000:
+                    tmp = dest + ".tmp"
+                    with open(tmp, "wb") as fp:
+                        fp.write(data)
+                    os.replace(tmp, dest)
+                    if on_ready:
+                        on_ready(dest)
+                    return
+            except Exception:
+                continue
+
+    import threading
+    threading.Thread(target=worker, daemon=True).start()
+    return None
 
 
 # =====================================================================
@@ -528,13 +638,6 @@ def calc_lines(lines, taxed, inter, extra=0.0):
 
 
 def parse_invoice_input(manual_str, default_prefix, next_seq):
-    """
-    Parses user-entered invoice number and returns (seq, formatted_no).
-    - If user leaves blank -> uses (next_seq, "PREFIX-0001")
-    - If user types "1" -> uses (1, "PREFIX-0001") so next becomes 2, 3...
-    - If user types "INV-0005" or "A-12" -> extracts trailing digits (5 or 12) for seq,
-      and preserves exact string or pads appropriately.
-    """
     s = str(manual_str or "").strip()
     if not s:
         return next_seq, "%s-%04d" % (default_prefix, next_seq)
@@ -622,7 +725,6 @@ class DB:
 
 
 def get_next_bill_info(db, firm, kind):
-    """Determines next sequential number based on the most recently created bill of that kind."""
     prefix = {"GST Invoice": firm.get("prefix") or "INV", "Cash Memo": "CM", "Estimate": "EST", "Challan": "DC"}[kind]
     last = db.row("SELECT seq FROM bills WHERE firm_id=? AND kind=? ORDER BY id DESC LIMIT 1", (firm["id"], kind))
     if last and last["seq"] is not None:
@@ -634,8 +736,7 @@ def get_next_bill_info(db, firm, kind):
 
 
 def create_bill(db, firm, kind, cust, lines, extra, mode, paid_txt, party_id, pro, refund_mode="return", bdate=None, manual_no=""):
-    """Saves bill, items, stock and ledger. Supports manual invoice number with auto-series continuation."""
-    taxed = bool(firm["gst_on"]) and kind in ("GST Invoice", "Estimate")
+    taxed = bool(firm.get("gst_on")) and kind in ("GST Invoice", "Estimate")
     inter = bool(cust.get("state")) and cust.get("state") != firm.get("state")
     cl, t = calc_lines(lines, taxed, inter, extra)
     total = t["total"]
@@ -655,7 +756,6 @@ def create_bill(db, firm, kind, cust, lines, extra, mode, paid_txt, party_id, pr
     prefix, next_seq, _ = get_next_bill_info(db, firm, kind)
     seq, no = parse_invoice_input(manual_no, prefix, next_seq)
 
-    # Check duplicate invoice number for same firm & kind
     if db.val("SELECT 1 FROM bills WHERE firm_id=? AND kind=? AND no=?", (firm["id"], kind, no)):
         raise ValueError(tr("err_dup_no", no))
 
@@ -748,8 +848,10 @@ def delete_payment(db, pid):
 
 def update_bill(db, bid, cust, lines, extra, mode, pro, bdate=None, manual_no=""):
     b = db.row("SELECT * FROM bills WHERE id=?", (bid,))
+    if not b:
+        return
     firm, kind = json.loads(b["firm_json"]), b["kind"]
-    taxed = bool(firm["gst_on"]) and kind in ("GST Invoice", "Estimate")
+    taxed = bool(firm.get("gst_on")) and kind in ("GST Invoice", "Estimate")
     inter = bool(cust.get("state")) and cust.get("state") != firm.get("state")
     cl, t = calc_lines(lines, taxed, inter, extra)
 
@@ -822,7 +924,27 @@ def _today_safe(db):
     return t
 
 
-def license_status(db):
+def trial_status(db):
+    """Returns (is_trial_active, trial_end_date, days_left)."""
+    if FREE_TRIAL_DAYS <= 0:
+        return False, None, 0
+    now_d = _today_safe(db)
+    raw_start = db.get("trial_start")
+    if not raw_start:
+        start_d = now_d
+        db.set("trial_start", start_d.isoformat())
+    else:
+        try:
+            start_d = date.fromisoformat(raw_start)
+        except Exception:
+            start_d = now_d
+            db.set("trial_start", start_d.isoformat())
+    end_d = start_d + timedelta(days=FREE_TRIAL_DAYS)
+    left = (end_d - now_d).days
+    return left > 0, end_d, max(left, 0)
+
+
+def has_paid_license(db):
     k = db.get("key")
     if not k or not check_key(k):
         return False, None, 0
@@ -832,6 +954,16 @@ def license_status(db):
         return False, None, 0
     left = (exp - _today_safe(db)).days
     return left >= 0, exp, max(left, 0)
+
+
+def license_status(db):
+    paid_ok, exp, left = has_paid_license(db)
+    if paid_ok:
+        return True, exp, left
+    t_ok, t_exp, t_left = trial_status(db)
+    if t_ok:
+        return True, t_exp, t_left
+    return False, exp, 0
 
 
 def activate_license(db, key):
@@ -844,7 +976,7 @@ def activate_license(db, key):
         return "This key has already been used. Please obtain a new key." if LANG == "en" else "यह कुंजी पहले ही उपयोग हो चुकी है। कृपया नई कुंजी प्राप्त करें।"
     if not online_verify(k):
         return "Key verification failed (revoked)." if LANG == "en" else "कुंजी सत्यापित नहीं हो सकी।"
-    active, exp, left = license_status(db)
+    active, exp, left = has_paid_license(db)
     base = _today_safe(db)
     if active and exp and exp > base:
         base = exp
@@ -991,7 +1123,6 @@ def bill_text(bill, lines, firm, pays=None):
 
 
 def bill_html(bill, lines, firm, pays=None, thermal=False):
-    """Full-page responsive print HTML (A4 & 80mm)."""
     from html import escape
     H = lambda x: escape(str(x if x is not None else ""))
     gstmode = bool(firm.get("gst_on")) and bill["kind"] in ("GST Invoice", "Estimate")
@@ -1095,21 +1226,6 @@ def bill_html(bill, lines, firm, pays=None, thermal=False):
     return "".join(o)
 
 
-_FONT_CANDIDATES = [
-    os.path.join(os.path.dirname(os.path.abspath(__file__)), "NotoSansDevanagari-Regular.ttf"),
-    os.path.join(os.path.dirname(os.path.abspath(__file__)), "unicode.ttf"),
-    "/system/fonts/NotoSansDevanagari-Regular.ttf", "/system/fonts/NotoSerifDevanagari-Regular.ttf",
-    "/system/fonts/DroidSansFallback.ttf", "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf",
-    "C:/Windows/Fonts/mangal.ttf", "C:/Windows/Fonts/Nirmala.ttf", "/Library/Fonts/Arial Unicode.ttf"]
-
-
-def find_unicode_font():
-    for f in _FONT_CANDIDATES:
-        if os.path.exists(f):
-            return f
-    return None
-
-
 def _pdf_unicode_font(bill, lines, firm, pays):
     try:
         txt = json.dumps([bill, lines, firm, pays or []], default=str, ensure_ascii=False)
@@ -1118,17 +1234,17 @@ def _pdf_unicode_font(bill, lines, firm, pays):
     except UnicodeEncodeError:
         pass
     from fpdf import FPDF
-    for f in _FONT_CANDIDATES:
-        if os.path.exists(f):
+    f = find_unicode_font()
+    if f:
+        try:
+            t = FPDF()
             try:
-                t = FPDF()
-                try:
-                    t.add_font("UNI", "", f, uni=True)
-                except TypeError:
-                    t.add_font("UNI", "", f)
-                return f
-            except Exception:
-                continue
+                t.add_font("UNI", "", f, uni=True)
+            except TypeError:
+                t.add_font("UNI", "", f)
+            return f
+        except Exception:
+            pass
     return None
 
 
@@ -1368,6 +1484,7 @@ from kivy.app import App
 from kivy.lang import Builder
 from kivy.metrics import dp, sp
 from kivy.core.window import Window
+from kivy.core.text import LabelBase
 from kivy.utils import platform, escape_markup
 from kivy.clock import Clock
 from kivy.graphics import Color, RoundedRectangle, Rectangle, Line
@@ -1377,21 +1494,63 @@ from kivy.uix.scrollview import ScrollView
 from kivy.uix.label import Label
 from kivy.uix.button import Button
 from kivy.uix.textinput import TextInput
-from kivy.uix.spinner import Spinner
+from kivy.uix.spinner import Spinner, SpinnerOption
 from kivy.uix.popup import Popup
 from kivy.uix.modalview import ModalView
 from kivy.uix.widget import Widget
 
+PRIMARY = (.22, .19, .72, 1)
+PRIMARY_DARK = (.12, .11, .34, 1)
+ACCENT_TEAL = (.06, .48, .44, 1)
+BG_SOFT = (.95, .96, .99, 1)
+GREY = (.48, .50, .56, 1)
+RED = (.78, .18, .22, 1)
+GREEN = (.09, .58, .33, 1)
+AMBER = (.85, .45, .08, 1)
+
+UI_FONT = find_unicode_font()
+ACTIVE_FONT_NAME = "Roboto"
+
+
+def register_hindi_font(font_path):
+    global UI_FONT, ACTIVE_FONT_NAME
+    if not font_path or not os.path.isfile(font_path):
+        return False
+    try:
+        LabelBase.register(
+            name="Roboto",
+            fn_regular=font_path,
+            fn_bold=font_path,
+            fn_italic=font_path,
+            fn_bolditalic=font_path,
+        )
+        LabelBase.register(
+            name="HindiFont",
+            fn_regular=font_path,
+            fn_bold=font_path,
+            fn_italic=font_path,
+            fn_bolditalic=font_path,
+        )
+        UI_FONT = font_path
+        ACTIVE_FONT_NAME = "HindiFont"
+        return True
+    except Exception:
+        return False
+
+
+if UI_FONT:
+    register_hindi_font(UI_FONT)
+
 Builder.load_string("""
 <Lbl>:
-    color: .12, .13, .2, 1
+    color: .11, .13, .22, 1
     text_size: self.width, self.height
     halign: 'left'
     valign: 'middle'
     markup: True
 <Btn>:
     background_normal: ''
-    background_color: .27, .24, .78, 1
+    background_color: .22, .19, .72, 1
     color: 1, 1, 1, 1
     size_hint_y: None
     height: dp(44)
@@ -1402,38 +1561,33 @@ Builder.load_string("""
     size_hint_y: None
     height: dp(42)
     write_tab: False
-    padding: [dp(8), dp(11), dp(8), dp(6)]
+    background_color: 1, 1, 1, 1
+    foreground_color: .1, .12, .2, 1
+    padding: [dp(10), dp(11), dp(10), dp(6)]
 """)
-
-GREY = (.5, .52, .58, 1)
-RED = (.8, .2, .2, 1)
-GREEN = (.1, .6, .35, 1)
-UI_FONT = find_unicode_font()
-
-
-def _apply_font(widget):
-    if UI_FONT and hasattr(widget, "font_name"):
-        widget.font_name = UI_FONT
 
 
 class Lbl(Label):
     def __init__(self, **kw):
-        if UI_FONT:
-            kw.setdefault("font_name", UI_FONT)
+        kw.setdefault("font_name", ACTIVE_FONT_NAME)
         super().__init__(**kw)
 
 
 class Btn(Button):
     def __init__(self, **kw):
-        if UI_FONT:
-            kw.setdefault("font_name", UI_FONT)
+        kw.setdefault("font_name", ACTIVE_FONT_NAME)
         super().__init__(**kw)
 
 
 class TI(TextInput):
     def __init__(self, **kw):
-        if UI_FONT:
-            kw.setdefault("font_name", UI_FONT)
+        kw.setdefault("font_name", ACTIVE_FONT_NAME)
+        super().__init__(**kw)
+
+
+class HindiSpinnerOption(SpinnerOption):
+    def __init__(self, **kw):
+        kw.setdefault("font_name", ACTIVE_FONT_NAME)
         super().__init__(**kw)
 
 
@@ -1441,22 +1595,29 @@ class Sp(Spinner):
     def __init__(self, **kw):
         kw.setdefault("size_hint_y", None)
         kw.setdefault("height", dp(42))
-        if UI_FONT:
-            kw.setdefault("font_name", UI_FONT)
-        super().__init__(background_normal="", background_color=(.88, .89, .97, 1), color=(.1, .1, .25, 1), **kw)
+        kw.setdefault("font_name", ACTIVE_FONT_NAME)
+        kw.setdefault("option_cls", HindiSpinnerOption)
+        super().__init__(background_normal="", background_color=(.89, .91, .99, 1), color=(.1, .12, .28, 1), **kw)
 
 
 class Panel(BoxLayout):
-    def __init__(self, bg=(1, 1, 1, 1), rad=10, **kw):
+    def __init__(self, bg=(1, 1, 1, 1), rad=10, border_col=None, **kw):
         super().__init__(**kw)
+        self._bcol = border_col
         with self.canvas.before:
             Color(*bg)
             self._r = RoundedRectangle(pos=self.pos, size=self.size, radius=[dp(rad)])
+        if border_col:
+            with self.canvas.after:
+                Color(*border_col)
+                self._bl = Line(rounded_rectangle=(self.x, self.y, self.width, self.height, dp(rad)), width=1)
         self.bind(pos=self._u, size=self._u)
 
     def _u(self, *a):
         self._r.pos = self.pos
         self._r.size = self.size
+        if self._bcol:
+            self._bl.rounded_rectangle = (self.x, self.y, self.width, self.height, self._r.radius[0])
 
 
 class Cell(Lbl):
@@ -1491,11 +1652,11 @@ class Sheet(Panel):
         self._sl.rectangle = (self.x, self.y, self.width, self.height)
 
 
-def card(h, **kw):
+def card(h, bg=(1, 1, 1, 1), border_col=(.85, .87, .94, 1), **kw):
     kw.setdefault("orientation", "vertical")
-    kw.setdefault("padding", dp(8))
+    kw.setdefault("padding", dp(10))
     kw.setdefault("spacing", dp(4))
-    return Panel(size_hint_y=None, height=dp(h), **kw)
+    return Panel(bg=bg, border_col=border_col, size_hint_y=None, height=dp(h), **kw)
 
 
 def scroll_list(spacing=8):
@@ -1510,13 +1671,11 @@ def popup(title, content, h=300, w=.94, full=False):
     if full:
         p = Popup(title=title, content=content, size_hint=(1, 1),
                   background="", background_color=(.97, .97, 1, 1), title_color=(.1, .1, .3, 1),
-                  separator_color=(.27, .24, .78, 1))
+                  separator_color=PRIMARY, title_font=ACTIVE_FONT_NAME)
     else:
         p = Popup(title=title, content=content, size_hint=(w, None), height=min(dp(h), Window.height * .92),
                   background="", background_color=(.97, .97, 1, 1), title_color=(.1, .1, .3, 1),
-                  separator_color=(.27, .24, .78, 1))
-    if UI_FONT:
-        p.title_font = UI_FONT
+                  separator_color=PRIMARY, title_font=ACTIVE_FONT_NAME)
     p.open()
     return p
 
@@ -1572,8 +1731,8 @@ def pick_date(initial, cb, allow_clear=False):
         r.add_widget(x)
     box.add_widget(r)
     q = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(6))
-    b1 = Btn(text=tr("today"), background_color=(.1, .5, .6, 1))
-    b2 = Btn(text=tr("yesterday"), background_color=(.1, .5, .6, 1))
+    b1 = Btn(text=tr("today"), background_color=ACCENT_TEAL)
+    b2 = Btn(text=tr("yesterday"), background_color=ACCENT_TEAL)
     q.add_widget(b1)
     q.add_widget(b2)
     box.add_widget(q)
@@ -1605,7 +1764,7 @@ def pick_date(initial, cb, allow_clear=False):
 class DateField(Btn):
     def __init__(self, value="", on_change=None, empty_text="", allow_clear=False, **kw):
         kw.setdefault("height", dp(42))
-        super().__init__(background_color=(.88, .89, .97, 1), color=(.1, .1, .25, 1), bold=False, **kw)
+        super().__init__(background_color=(.89, .91, .99, 1), color=(.1, .12, .28, 1), bold=False, **kw)
         self.value = value or ""
         self.on_change = on_change
         self.empty_text = empty_text or tr("from_date")
@@ -1663,15 +1822,21 @@ def form(title, fields, on_ok, init=None, ok_text=None):
     return p
 
 
+def _android_activity():
+    from jnius import autoclass
+    PA = autoclass("org.kivy.android.PythonActivity")
+    return PA.mActivity
+
+
 def open_url(url):
     try:
         if platform == "android":
             from jnius import autoclass
             Intent = autoclass("android.content.Intent")
             Uri = autoclass("android.net.Uri")
-            PA = autoclass("org.kivy.android.PythonActivity")
             it = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-            PA.mActivity.startActivity(it)
+            it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            _android_activity().startActivity(it)
         else:
             webbrowser.open(url)
     except Exception as e:
@@ -1679,41 +1844,64 @@ def open_url(url):
 
 
 def open_file(path, mime="application/pdf", share=False):
+    if not path or not os.path.exists(path):
+        msg("File Error", "File not found:\n%s" % (path or ""))
+        return
     if platform == "android":
-        from jnius import autoclass, cast
-        PA = autoclass("org.kivy.android.PythonActivity")
-        Intent = autoclass("android.content.Intent")
-        Uri = autoclass("android.net.Uri")
-        File = autoclass("java.io.File")
-        StrictMode = autoclass("android.os.StrictMode")
-        Builder_ = autoclass("android.os.StrictMode$VmPolicy$Builder")
-        StrictMode.setVmPolicy(Builder_().build())
-        uri = Uri.fromFile(File(path))
-        if share:
-            it = Intent(Intent.ACTION_SEND)
-            it.setType(mime)
-            it.putExtra(Intent.EXTRA_STREAM, cast("android.os.Parcelable", uri))
-            it = Intent.createChooser(it, "Share")
-        else:
-            it = Intent(Intent.ACTION_VIEW)
-            it.setDataAndType(uri, mime)
-        it.addFlags(0x10000000 | 1)
-        PA.mActivity.startActivity(it)
+        try:
+            from jnius import autoclass, cast
+            Intent = autoclass("android.content.Intent")
+            Uri = autoclass("android.net.Uri")
+            File = autoclass("java.io.File")
+            StrictMode = autoclass("android.os.StrictMode")
+            Builder_ = autoclass("android.os.StrictMode$VmPolicy$Builder")
+            StrictMode.setVmPolicy(Builder_().build())
+            act = _android_activity()
+            uri = Uri.fromFile(File(path))
+            if share:
+                it = Intent(Intent.ACTION_SEND)
+                it.setType(mime)
+                it.putExtra(Intent.EXTRA_STREAM, cast("android.os.Parcelable", uri))
+                it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK)
+                chooser = Intent.createChooser(it, tr("share_btn"))
+                chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                act.startActivity(chooser)
+            else:
+                it = Intent(Intent.ACTION_VIEW)
+                it.setDataAndType(uri, mime)
+                it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK)
+                act.startActivity(it)
+        except Exception as e:
+            msg("Share / Open Error", "Saved at:\n%s\n\nError: %s" % (path, e), 320)
     else:
-        webbrowser.open("file://" + path)
+        try:
+            webbrowser.open("file://" + os.path.abspath(path))
+        except Exception as e:
+            msg("File Saved", "File saved at:\n%s\n(%s)" % (path, e), 300)
 
 
 def share_text(text):
     if platform == "android":
-        from jnius import autoclass
-        PA = autoclass("org.kivy.android.PythonActivity")
-        Intent = autoclass("android.content.Intent")
-        it = Intent(Intent.ACTION_SEND)
-        it.setType("text/plain")
-        it.putExtra(Intent.EXTRA_TEXT, text)
-        PA.mActivity.startActivity(Intent.createChooser(it, tr("share_btn")))
+        try:
+            from jnius import autoclass
+            Intent = autoclass("android.content.Intent")
+            act = _android_activity()
+            it = Intent(Intent.ACTION_SEND)
+            it.setType("text/plain")
+            it.putExtra(Intent.EXTRA_TEXT, str(text))
+            it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            chooser = Intent.createChooser(it, tr("share_btn"))
+            chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            act.startActivity(chooser)
+        except Exception as e:
+            msg("Share Text", str(text) + "\n\n(Share intent error: %s)" % e, 520)
     else:
-        msg("Bill Text", text, 520)
+        try:
+            from kivy.core.clipboard import Clipboard
+            Clipboard.copy(str(text))
+        except Exception:
+            pass
+        msg("Bill Text (Copied)", text, 520)
 
 
 def android_print(html, job):
@@ -1725,10 +1913,9 @@ def android_print(html, job):
         return
     from jnius import autoclass, cast
     from android.runnable import run_on_ui_thread
-    PA = autoclass("org.kivy.android.PythonActivity")
     WebView = autoclass("android.webkit.WebView")
     Context = autoclass("android.content.Context")
-    act = PA.mActivity
+    act = _android_activity()
     hold = {}
 
     @run_on_ui_thread
@@ -1749,15 +1936,25 @@ def android_print(html, job):
 
 
 def out_dir():
+    """Returns internal memory Download folder (VyaparBill subfolder) with safe fallback."""
     cands = []
     if platform == "android":
-        cands.append("/storage/emulated/0/Download/VyaparBill")
-    cands.append(os.path.join(App.get_running_app().user_data_dir, "exports"))
+        cands.extend([
+            "/storage/emulated/0/Download/VyaparBill",
+            "/storage/emulated/0/Download",
+        ])
+    else:
+        home_dl = os.path.join(os.path.expanduser("~"), "Downloads", "VyaparBill")
+        cands.append(home_dl)
+    app = App.get_running_app()
+    fallback_base = app.user_data_dir if (app and getattr(app, "user_data_dir", None)) else _APP_DIR
+    cands.append(os.path.join(fallback_base, "exports"))
     for c in cands:
         try:
             os.makedirs(c, exist_ok=True)
             t = os.path.join(c, ".t")
-            open(t, "w").close()
+            with open(t, "w") as fp:
+                fp.write("ok")
             os.remove(t)
             return c
         except Exception:
@@ -1779,7 +1976,7 @@ class BarChart(Widget):
         with self.canvas:
             for i in range(len(self.a)):
                 x0 = self.x + i * slot
-                Color(.27, .24, .78, 1)
+                Color(*PRIMARY)
                 Rectangle(pos=(x0 + slot * .1, self.y), size=(slot * .38, max(1, self.height * self.a[i] / mx)))
                 Color(.9, .3, .3, 1)
                 Rectangle(pos=(x0 + slot * .52, self.y), size=(slot * .38, max(1, self.height * self.b[i] / mx)))
@@ -1796,19 +1993,30 @@ class DashScreen(BoxLayout):
         sv, g = scroll_list(8)
         self.add_widget(sv)
         nb = bills_made(db)
-        if not app.pro:
-            p = Panel(bg=(1, .93, .75, 1), orientation="vertical", size_hint_y=None, height=dp(120), padding=dp(8),
-                      spacing=dp(4))
+        paid_ok, _p_exp, _p_left = has_paid_license(db)
+        trial_ok, _t_exp, trial_left = trial_status(db)
+
+        if not paid_ok and trial_ok:
+            tp = Panel(bg=(.86, .98, .95, 1), border_col=(.1, .65, .55, 1), orientation="vertical",
+                       size_hint_y=None, height=dp(122), padding=dp(10), spacing=dp(5))
+            tp.add_widget(Lbl(text=tr("trial_banner", trial_left, PRO_PRICE_TEXT), font_size=sp(13)))
+            tb = Btn(text=tr("upgrade_btn"), background_color=ACCENT_TEAL)
+            tb.bind(on_release=lambda *a: app.show("lic"))
+            tp.add_widget(tb)
+            g.add_widget(tp)
+        elif not app.pro:
+            p = Panel(bg=(1, .93, .75, 1), border_col=(.92, .65, .15, 1), orientation="vertical",
+                      size_hint_y=None, height=dp(124), padding=dp(10), spacing=dp(5))
             p.add_widget(Lbl(text=tr("free_banner"), font_size=sp(13)))
-            b = Btn(text=tr("upgrade_btn"), background_color=(.85, .45, .1, 1))
+            b = Btn(text=tr("upgrade_btn"), background_color=AMBER)
             b.bind(on_release=lambda *a: app.show("lic"))
             p.add_widget(b)
             g.add_widget(p)
-        if app.pro:
-            _a, _e, _l = license_status(db)
-            if _l <= 15:
-                g.add_widget(Lbl(text=tr("pro_expiring", _l, fdate(_e.isoformat())),
-                                 size_hint_y=None, height=dp(36), font_size=sp(13)))
+
+        if paid_ok and _p_left <= 15:
+            g.add_widget(Lbl(text=tr("pro_expiring", _p_left, fdate(_p_exp.isoformat())),
+                             size_hint_y=None, height=dp(36), font_size=sp(13)))
+
         gr = GridLayout(cols=2, spacing=dp(8), size_hint_y=None, height=dp(88) * 3 + dp(16))
         exp_m = db.val("SELECT COALESCE(SUM(amount),0) FROM expenses WHERE d>=?", (m1,)) if app.pro else None
         low = db.val("SELECT COUNT(*) FROM items WHERE stock<=low AND low>0") if app.pro else None
@@ -1819,11 +2027,11 @@ class DashScreen(BoxLayout):
               (tr("total_due"), "Rs %.0f" % due, "#c0392b"),
               (tr("bills_count") if app.pro else tr("bills_free_limit"),
                str(nb) + ("" if app.pro or not FREE_BILL_LIMIT else " / %d" % FREE_BILL_LIMIT), "#1b2a6b"),
-              (tr("month_exp"), ("Rs %.0f" % exp_m) if app.pro else lock, "#8e44ad"),
+              (tr("month_exp"), ("Rs %.0f" % exp_m) if app.pro else lock, "#7e22ce"),
               (tr("low_stock"), str(low) if app.pro else lock, "#d35400")]
         for t, v, c in kp:
             k = card(80)
-            k.add_widget(Lbl(text=t, font_size=sp(12), color=(.4, .4, .5, 1)))
+            k.add_widget(Lbl(text=t, font_size=sp(12), color=(.4, .42, .52, 1)))
             k.add_widget(Lbl(text="[b][color=%s]%s[/color][/b]" % (c, v), font_size=sp(20)))
             gr.add_widget(k)
         g.add_widget(gr)
@@ -1844,7 +2052,7 @@ class DashScreen(BoxLayout):
             lr.add_widget(Lbl(text="%s\n%.0f" % (d.strftime("%a"), v), font_size=sp(10), halign="center"))
         ch.add_widget(lr)
         g.add_widget(ch)
-        if not app.pro:
+        if not paid_ok:
             e = Btn(text=tr("edit_shop"))
             e.bind(on_release=lambda *a: app.edit_firm(app.firm(), basic=True))
             g.add_widget(e)
@@ -1853,8 +2061,8 @@ class DashScreen(BoxLayout):
 # ---------------------------------------------------------------- Billing
 class LineRow(Panel):
     def __init__(self, owner, d=None, **kw):
-        super().__init__(orientation="vertical", size_hint_y=None, height=dp(250), padding=dp(6), spacing=dp(4),
-                         bg=(.93, .94, 1, 1), **kw)
+        super().__init__(orientation="vertical", size_hint_y=None, height=dp(250), padding=dp(8), spacing=dp(4),
+                         bg=(.94, .95, 1, 1), border_col=(.82, .85, .95, 1), **kw)
         d = d or {}
         self.owner, self._lock, self.item_id = owner, False, d.get("item_id")
         self.name = TI(hint_text=tr("item_name"), text=d.get("name", ""))
@@ -1952,7 +2160,6 @@ class BillScreen(BoxLayout):
                          size_hint_y=None, height=dp(24)))
         g.add_widget(self.kind)
 
-        # Manual Invoice Number Field with Auto-Series
         g.add_widget(Lbl(text=tr("inv_no_lbl"), size_hint_y=None, height=dp(20), font_size=sp(12)))
         _, _, next_no = get_next_bill_info(app.db, self.firm, default)
         self.inv_no = TI(hint_text=tr("inv_no_hint"), text=eb["no"] if eb else next_no)
@@ -1984,7 +2191,7 @@ class BillScreen(BoxLayout):
         g.add_widget(self.rowbox)
         br = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(6))
         a1 = Btn(text=tr("add_manual"))
-        a2 = Btn(text=tr("add_inv") + ("" if app.pro else " (PRO)"), background_color=(.1, .5, .6, 1))
+        a2 = Btn(text=tr("add_inv") + ("" if app.pro else " (PRO)"), background_color=ACCENT_TEAL)
         a1.bind(on_release=lambda *a: self.add_row())
         a2.bind(on_release=lambda *a: self.pick_item())
         br.add_widget(a1)
@@ -2176,7 +2383,7 @@ class BillScreen(BoxLayout):
             go("advance")
 
         r1 = Btn(text=tr("return_change", diff), background_color=GREEN)
-        r2 = Btn(text=tr("keep_advance") + ("" if app.pro else " (PRO)"), background_color=(.1, .5, .6, 1))
+        r2 = Btn(text=tr("keep_advance") + ("" if app.pro else " (PRO)"), background_color=ACCENT_TEAL)
         r3 = Btn(text=tr("cancel_edit_paid"), background_color=GREY)
         r1.bind(on_release=lambda *a: go("return"))
         r2.bind(on_release=lambda *a: adv())
@@ -2207,8 +2414,8 @@ class BillScreen(BoxLayout):
         b.add_widget(Lbl(text=tr("bill_saved", no), size_hint_y=None, height=dp(30)))
         p = popup("Done", b, 330)
         for txt, fn, col in ((tr("view_a4"), lambda: app.view_bill(bid), None),
-                             (tr("view_80mm") + ("" if app.pro else " (PRO)"), lambda: app.view_bill(bid, True), (.1, .5, .6, 1)),
-                             (tr("share_wa"), lambda: app.share_bill_text(bid), (.1, .6, .35, 1)),
+                             (tr("view_80mm") + ("" if app.pro else " (PRO)"), lambda: app.view_bill(bid, True), ACCENT_TEAL),
+                             (tr("share_wa"), lambda: app.share_bill_text(bid), GREEN),
                              (tr("new_bill"), lambda: app.show("bill"), GREY)):
             bt = Btn(text=txt)
             if col:
@@ -2290,8 +2497,8 @@ class BillsScreen(BoxLayout):
             r = BoxLayout(size_hint_y=None, height=dp(40), spacing=dp(4))
             for txt, fn, col in ((tr("view_btn"), lambda b=b: app.view_bill(b["id"]), None),
                                  (tr("pay_btn"), lambda b=b: app.payments_popup(b["id"], self.fill), GREEN),
-                                 (tr("edit_btn"), lambda b=b: app.edit_bill(b["id"]), (.85, .45, .1, 1)),
-                                 (tr("repeat_btn"), lambda b=b: app.repeat_bill(b["id"]), (.1, .5, .6, 1)),
+                                 (tr("edit_btn"), lambda b=b: app.edit_bill(b["id"]), AMBER),
+                                 (tr("repeat_btn"), lambda b=b: app.repeat_bill(b["id"]), ACCENT_TEAL),
                                  (tr("del_btn"), lambda b=b: confirm(tr("del_btn"), tr("del_bill_q", b["no"]),
                                                                      lambda: (delete_bill(app.db, b["id"]), self.fill())), RED)):
                 bt = Btn(text=txt, height=dp(40), font_size=sp(12))
@@ -2451,8 +2658,8 @@ class KhataScreen(BoxLayout):
             c.add_widget(Lbl(text=btxt, size_hint_y=None, height=dp(24)))
             r = BoxLayout(size_hint_y=None, height=dp(38), spacing=dp(3))
             for txt, fn, col in ((tr("jama_btn"), lambda p=p: self.entry(p, "Jama"), GREEN),
-                                 (tr("udhaar_btn"), lambda p=p: self.entry(p, "Udhaar"), (.85, .45, .1, 1)),
-                                 (tr("hist_btn"), lambda p=p: self.history(p), (.1, .5, .6, 1)),
+                                 (tr("udhaar_btn"), lambda p=p: self.entry(p, "Udhaar"), AMBER),
+                                 (tr("hist_btn"), lambda p=p: self.history(p), ACCENT_TEAL),
                                  (tr("edit_btn"), lambda p=p: self.edit(p), None),
                                  ("Del", lambda p=p: confirm(tr("del_btn"), "%s?" % p["name"], lambda: self.delete(p)), RED)):
                 bt = Btn(text=txt, height=dp(38), font_size=sp(11))
@@ -2581,7 +2788,7 @@ class RepScreen(BoxLayout):
         rep = gst_report(app.db, app.firm_id, d1, d2)
 
         def head(t):
-            g.add_widget(Lbl(text="[b]%s[/b]" % t, size_hint_y=None, height=dp(28), color=(.27, .24, .78, 1)))
+            g.add_widget(Lbl(text="[b]%s[/b]" % t, size_hint_y=None, height=dp(28), color=PRIMARY))
 
         head("GSTR-1 Summary  (%s to %s)" % (d1, d2))
         b2b_tax = sum(r["taxable"] for r in rep["b2b"])
@@ -2607,7 +2814,7 @@ class RepScreen(BoxLayout):
         head("Export / Backup")
         e = Btn(text=tr("export_csv"))
         e.bind(on_release=lambda *a: self.export(d1, d2))
-        k = Btn(text=tr("db_backup"), background_color=(.1, .5, .6, 1))
+        k = Btn(text=tr("db_backup"), background_color=ACCENT_TEAL)
         k.bind(on_release=lambda *a: self.backup())
         g.add_widget(e)
         g.add_widget(k)
@@ -2702,25 +2909,34 @@ class LicScreen(BoxLayout):
         self.app = app
         sv, g = scroll_list(8)
         self.add_widget(sv)
-        active, exp, left = license_status(app.db)
-        if active:
+        paid_ok, p_exp, p_left = has_paid_license(app.db)
+        trial_ok, t_exp, t_left = trial_status(app.db)
+
+        if paid_ok:
             st = "[b][color=#1e8e4e]PRO ACTIVE[/color][/b]\nKey: %s\nValid till: [b]%s[/b]  (%d days remaining)" % (
-                app.db.get("key"), fdate(exp.isoformat()), left)
-        elif exp:
-            st = "[b][color=#c0392b]PRO EXPIRED[/color][/b]  (%s)\nEnter a new key to renew." % fdate(exp.isoformat())
+                app.db.get("key"), fdate(p_exp.isoformat()), p_left)
+        elif trial_ok:
+            st = "[b][color=#0f766e]7-DAY FREE TRIAL ACTIVE[/color][/b]\nTrial ends: [b]%s[/b]  (%d days remaining)" % (
+                fdate(t_exp.isoformat()), t_left)
+        elif p_exp:
+            st = "[b][color=#c0392b]PRO EXPIRED[/color][/b]  (%s)\nEnter a new key to renew." % fdate(p_exp.isoformat())
         else:
             st = "[b][color=#c0392b]FREE VERSION[/color][/b]"
-        g.add_widget(Lbl(text=st, size_hint_y=None, height=dp(80), font_size=sp(16)))
-        if not active or left <= RENEW_WINDOW_DAYS:
+
+        g.add_widget(Lbl(text=st, size_hint_y=None, height=dp(84), font_size=sp(15)))
+
+        if not paid_ok or p_left <= RENEW_WINDOW_DAYS:
             self.key = TI(hint_text="VPRO-XXXX-XXXX-XXXX", write_tab=False)
             g.add_widget(self.key)
-            a = Btn(text="ACTIVATE" if not active else "RENEW (+%d Months)" % LICENSE_MONTHS, background_color=GREEN, height=dp(50))
+            a = Btn(text="ACTIVATE" if not paid_ok else "RENEW (+%d Months)" % LICENSE_MONTHS, background_color=GREEN, height=dp(50))
             a.bind(on_release=lambda *x: self.activate())
             g.add_widget(a)
-            g.add_widget(Lbl(text="Price: [b]%s[/b]" % PRO_PRICE_TEXT, size_hint_y=None, height=dp(30)))
-            b = Btn(text=tr("buy_key"), background_color=(.1, .6, .35, 1))
+            g.add_widget(Lbl(text="Offer: [s][color=#c0392b]%s[/color][/s] -> [b][color=#0f766e]%s[/color][/b] — Hurry!" % (
+                PRO_ORIGINAL_PRICE_TEXT, PRO_PRICE_TEXT), size_hint_y=None, height=dp(36)))
+            b = Btn(text=tr("buy_key"), background_color=GREEN)
             b.bind(on_release=lambda *x: app.buy())
             g.add_widget(b)
+
         feats = ("[b]Pro Features:[/b]\n- Unlimited bills (%d months)\n- GST Tax Invoice (CGST/SGST/IGST), Estimate, Challan\n"
                  "- Inventory & HSN master, automatic stock deduction, low-stock alerts\n- Warranty & Serial/IMEI tracker\n"
                  "- Parties / Customer & Supplier Ledger\n- Expense tracking\n- GSTR-1 + HSN reports\n- 80mm thermal receipt PDF\n"
@@ -2759,23 +2975,34 @@ class VyaparApp(App):
 
     def build(self):
         global LANG
-        Window.clearcolor = (.96, .96, .98, 1)
+        Window.clearcolor = BG_SOFT
         Window.softinput_mode = "below_target"
+        os.makedirs(self.user_data_dir, exist_ok=True)
         self.db = DB(os.path.join(self.user_data_dir, "vyaparbill.db"))
+
+        f_local = find_unicode_font(self.user_data_dir)
+        if f_local:
+            register_hindi_font(f_local)
+        else:
+            ensure_hindi_font(self.user_data_dir, on_ready=self._on_font_downloaded)
+
         LANG = self.db.get("lang", "en") or "en"
+        # Initialize trial start date on first launch
+        trial_status(self.db)
         self.pro = license_status(self.db)[0]
         fid = int(self.db.get("firm", 0) or 0)
         self.firm_id = fid if self.db.val("SELECT 1 FROM firms WHERE id=?", (fid,)) else self.db.val("SELECT MIN(id) FROM firms")
         self.cur = "dash"
+
         root = BoxLayout(orientation="vertical")
-        bar = Panel(bg=(.27, .24, .78, 1), rad=0, size_hint_y=None, height=dp(54), padding=dp(6), spacing=dp(6))
-        self.mb = Btn(text=tr("menu"), size_hint_x=None, width=dp(68), background_color=(1, 1, 1, .25))
+        bar = Panel(bg=PRIMARY, rad=0, size_hint_y=None, height=dp(56), padding=dp(8), spacing=dp(6))
+        self.mb = Btn(text=tr("menu"), size_hint_x=None, width=dp(68), background_color=(1, 1, 1, .22))
         self.mb.bind(on_release=lambda *a: self.drawer())
         self.ttl = Lbl(text=APP_NAME, color=(1, 1, 1, 1), font_size=sp(16))
         self.lang_btn = Btn(text="हिन्दी" if LANG == "en" else "EN", size_hint_x=None, width=dp(64),
-                            height=dp(34), pos_hint={"center_y": .5}, background_color=(.15, .5, .75, 1))
+                            height=dp(36), pos_hint={"center_y": .5}, background_color=ACCENT_TEAL)
         self.lang_btn.bind(on_release=lambda *a: self.toggle_lang())
-        self.badge = Btn(text="", size_hint_x=None, width=dp(62), height=dp(34), pos_hint={"center_y": .5})
+        self.badge = Btn(text="", size_hint_x=None, width=dp(66), height=dp(36), pos_hint={"center_y": .5})
         self.badge.bind(on_release=lambda *a: self.show("lic"))
         for w in (self.mb, self.ttl, self.lang_btn, self.badge):
             bar.add_widget(w)
@@ -2787,15 +3014,61 @@ class VyaparApp(App):
         if platform == "android":
             try:
                 from android.permissions import request_permissions, Permission
-                request_permissions([Permission.WRITE_EXTERNAL_STORAGE, Permission.READ_EXTERNAL_STORAGE])
+                perms = [Permission.WRITE_EXTERNAL_STORAGE, Permission.READ_EXTERNAL_STORAGE]
+                if hasattr(Permission, "MANAGE_EXTERNAL_STORAGE"):
+                    perms.append(Permission.MANAGE_EXTERNAL_STORAGE)
+                request_permissions(perms)
             except Exception:
                 pass
         Clock.schedule_once(lambda dt: self.show("dash"), 0)
+        Clock.schedule_once(lambda dt: self.maybe_show_daily_offer(), 0.4)
         return root
+
+    def maybe_show_daily_offer(self):
+        """Shows Pro offer popup once per day on first open when paid license is not active."""
+        paid_ok, _, _ = has_paid_license(self.db)
+        if paid_ok:
+            return
+        today_str = date.today().isoformat()
+        if self.db.get("last_offer_popup") == today_str:
+            return
+        self.db.set("last_offer_popup", today_str)
+
+        box = BoxLayout(orientation="vertical", spacing=dp(8), padding=dp(6))
+        box.add_widget(Lbl(text=tr("daily_offer_msg", PRO_ORIGINAL_PRICE_TEXT, PRO_PRICE_TEXT),
+                           valign="top", font_size=sp(14)))
+        buy_b = Btn(text=tr("buy_key"), background_color=GREEN, height=dp(46))
+        key_b = Btn(text=tr("enter_key"), background_color=PRIMARY, height=dp(44))
+        lat_b = Btn(text=tr("later"), background_color=GREY, height=dp(42))
+        box.add_widget(buy_b)
+        box.add_widget(key_b)
+        box.add_widget(lat_b)
+        p = popup(tr("daily_offer_title"), box, 390)
+        buy_b.bind(on_release=lambda *a: (p.dismiss(), self.buy()))
+        key_b.bind(on_release=lambda *a: (p.dismiss(), self.show("lic")))
+        lat_b.bind(on_release=p.dismiss)
+
+    def _on_font_downloaded(self, font_path):
+        def apply_ui(dt):
+            if register_hindi_font(font_path):
+                self.mb.font_name = ACTIVE_FONT_NAME
+                self.ttl.font_name = ACTIVE_FONT_NAME
+                self.lang_btn.font_name = ACTIVE_FONT_NAME
+                self.badge.font_name = ACTIVE_FONT_NAME
+                self.show(self.cur)
+        Clock.schedule_once(apply_ui, 0)
 
     def toggle_lang(self):
         global LANG
-        LANG = "hi" if LANG == "en" else "en"
+        new_lang = "hi" if LANG == "en" else "en"
+        if new_lang == "hi" and not UI_FONT:
+            f_check = find_unicode_font(self.user_data_dir)
+            if f_check:
+                register_hindi_font(f_check)
+            else:
+                ensure_hindi_font(self.user_data_dir, on_ready=self._on_font_downloaded)
+                msg(STRINGS["en"]["font_missing_title"], STRINGS["en"]["font_missing_msg"], 290)
+        LANG = new_lang
         self.db.set("lang", LANG)
         self.mb.text = tr("menu")
         self.lang_btn.text = "हिन्दी" if LANG == "en" else "EN"
@@ -2809,8 +3082,17 @@ class VyaparApp(App):
         self.db.set("firm", fid)
 
     def refresh_badge(self):
-        self.badge.text = "PRO" if self.pro else "FREE"
-        self.badge.background_color = GREEN if self.pro else (.85, .45, .1, 1)
+        paid_ok, _, _ = has_paid_license(self.db)
+        trial_ok, _, trial_left = trial_status(self.db)
+        if paid_ok:
+            self.badge.text = "PRO"
+            self.badge.background_color = GREEN
+        elif trial_ok:
+            self.badge.text = "TRIAL %dd" % trial_left
+            self.badge.background_color = ACCENT_TEAL
+        else:
+            self.badge.text = "FREE"
+            self.badge.background_color = AMBER
 
     def show(self, name):
         self.pro = license_status(self.db)[0]
@@ -2840,13 +3122,14 @@ class VyaparApp(App):
 
     def drawer(self):
         mv = ModalView(size_hint=(.8, 1), anchor_x="left", background="", background_color=(1, 1, 1, 1),
-                       overlay_color=(0, 0, 0, .5))
+                       overlay_color=(0, 0, 0, .55))
         b = BoxLayout(orientation="vertical", padding=dp(10), spacing=dp(6))
-        b.add_widget(Lbl(text="[b]%s[/b]\n%s" % (tr("navigation"), self.firm()["name"]), size_hint_y=None, height=dp(56), font_size=sp(18)))
+        b.add_widget(Lbl(text="[b]%s[/b]\n%s" % (tr("navigation"), escape_markup(self.firm()["name"])),
+                         size_hint_y=None, height=dp(56), font_size=sp(18)))
         for key, tkey, locked in MENU_KEYS:
             label = tr(tkey)
             t = label + ("   [color=#c0392b][b]PRO[/b][/color]" if (locked and not self.pro) else "")
-            bt = Btn(text=t, background_color=(.93, .94, 1, 1) if key != self.cur else (.82, .84, 1, 1), color=(.1, .1, .3, 1))
+            bt = Btn(text=t, background_color=(.93, .94, 1, 1) if key != self.cur else (.82, .85, 1, 1), color=(.1, .1, .3, 1))
             bt.bind(on_release=lambda x, k=key: (mv.dismiss(), self.show(k)))
             b.add_widget(bt)
         b.add_widget(Widget())
@@ -2862,23 +3145,24 @@ class VyaparApp(App):
 
     def upsell(self, feat=""):
         b = BoxLayout(orientation="vertical", spacing=dp(6))
-        b.add_widget(Lbl(text=tr("upsell_msg", feat), valign="top"))
-        k, w, c = Btn(text=tr("enter_key")), Btn(text=tr("buy_key"), background_color=(.1, .6, .35, 1)), \
+        b.add_widget(Lbl(text=tr("upsell_msg", feat, PRO_ORIGINAL_PRICE_TEXT, PRO_PRICE_TEXT), valign="top"))
+        k, w, c = Btn(text=tr("enter_key")), Btn(text=tr("buy_key"), background_color=GREEN), \
             Btn(text=tr("later"), background_color=GREY)
         for x in (k, w, c):
             b.add_widget(x)
-        p = popup(tr("pro_feature"), b, 360)
+        p = popup(tr("pro_feature"), b, 390)
         k.bind(on_release=lambda *a: (p.dismiss(), self.show("lic")))
         w.bind(on_release=lambda *a: (p.dismiss(), self.buy()))
         c.bind(on_release=p.dismiss)
 
     def buy(self):
-        open_url("https://wa.me/%s?text=%s" % (SELLER_WHATSAPP, quote("Hello, I would like to purchase a VyaparBill Pro Access Key.")))
+        msg_txt = "Hello, I want to buy VyaparBill Pro (%s, offer %s)." % (PRO_ORIGINAL_PRICE_TEXT, PRO_PRICE_TEXT)
+        open_url("https://wa.me/%s?text=%s" % (SELLER_WHATSAPP, quote(msg_txt)))
 
     def deactivate(self):
         self.db.set("key", "")
         self.db.set("key_exp", "")
-        self.pro = False
+        self.pro = license_status(self.db)[0]
         self.refresh_badge()
         self.show("dash")
 
@@ -2951,7 +3235,7 @@ class VyaparApp(App):
         pdt = DateField(value=date.today().isoformat(), size_hint_x=.65)
         r1.add_widget(mode)
         r1.add_widget(pdt)
-        full = Btn(text="Fill Full Balance", background_color=(.1, .5, .6, 1))
+        full = Btn(text="Fill Full Balance", background_color=ACCENT_TEAL)
         add = Btn(text=tr("save"), background_color=GREEN)
         close = Btn(text=tr("close"), background_color=GREY)
         for x in (amt, r1, note, full, add, close):
@@ -3002,7 +3286,6 @@ class VyaparApp(App):
         render()
 
     def view_bill(self, bid, thermal=False):
-        """Full-Page Invoice Preview + PDF Save + Print + Payment."""
         if thermal and not self.pro:
             return self.upsell("80mm Thermal Print")
         b, lines, firm = self.bill_data(bid)
@@ -3135,10 +3418,10 @@ class VyaparApp(App):
         r1 = BoxLayout(size_hint_y=None, height=dp(46), spacing=dp(6))
         r2 = BoxLayout(size_hint_y=None, height=dp(46), spacing=dp(6))
         b_pdf = Btn(text=tr("pdf_save"))
-        b_prn = Btn(text=tr("print_btn"), background_color=(.1, .5, .6, 1))
+        b_prn = Btn(text=tr("print_btn"), background_color=ACCENT_TEAL)
         b_shr = Btn(text=tr("share_btn"), background_color=GREEN)
-        b_jma = Btn(text=tr("pay_plus"), background_color=(.85, .45, .1, 1))
-        b_mm = Btn(text="A4" if thermal else "80mm" + ("" if self.pro else " (PRO)"), background_color=(.4, .4, .6, 1))
+        b_jma = Btn(text=tr("pay_plus"), background_color=AMBER)
+        b_mm = Btn(text="A4" if thermal else ("80mm" + ("" if self.pro else " (PRO)")), background_color=(.4, .4, .6, 1))
         b_cls = Btn(text=tr("close"), background_color=GREY)
         for x in (b_pdf, b_prn, b_shr):
             r1.add_widget(x)
@@ -3147,7 +3430,6 @@ class VyaparApp(App):
         box.add_widget(r1)
         box.add_widget(r2)
 
-        # Full-screen popup (size_hint=(1, 1)) so print preview occupies the complete page
         p = popup(("80mm  " if thermal else "Full Page A4  -  ") + b["no"], box, full=True)
         b_pdf.bind(on_release=lambda *a: self.save_pdf(bid, thermal))
         b_prn.bind(on_release=lambda *a: self.print_bill(bid, thermal))
@@ -3166,18 +3448,27 @@ class VyaparApp(App):
         box = BoxLayout(orientation="vertical", spacing=dp(6))
         box.add_widget(Lbl(text="[b]PDF Saved![/b]\n%s" % escape_markup(path), valign="top"))
         o = Btn(text="Open PDF")
+        s_pdf = Btn(text=tr("share_btn") + " PDF", background_color=GREEN)
         c = Btn(text=tr("ok"), background_color=GREY)
         box.add_widget(o)
+        box.add_widget(s_pdf)
         box.add_widget(c)
-        pp = popup(tr("pdf_save"), box, 330)
+        pp = popup(tr("pdf_save"), box, 370)
 
         def opn(*a):
             try:
-                open_file(path)
+                open_file(path, share=False)
             except Exception as e:
                 msg("PDF", "File saved at:\n%s\n(%s)" % (path, e), 320)
 
+        def shr_p(*a):
+            try:
+                open_file(path, share=True)
+            except Exception as e:
+                msg("Share PDF", "File saved at:\n%s\n(%s)" % (path, e), 320)
+
         o.bind(on_release=opn)
+        s_pdf.bind(on_release=shr_p)
         c.bind(on_release=pp.dismiss)
 
     def print_bill(self, bid, thermal=False):
@@ -3212,5 +3503,3 @@ class VyaparApp(App):
 
 if __name__ == "__main__":
     VyaparApp().run()
-
-
