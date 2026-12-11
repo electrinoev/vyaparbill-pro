@@ -4,23 +4,24 @@ VyaparBill Pro  -  Offline billing app (Kivy + SQLite + fpdf)
 Single file app.  Run on PC/Pydroid:  python main.py
 Key generator (seller side):          python main.py genkey 5
 """
-import os, gc, sys, re, csv, json, hmac, shutil, sqlite3, hashlib, calendar, webbrowser
+import os, gc, sys, re, csv, json, hmac, sqlite3, hashlib, calendar, webbrowser
 from datetime import date, datetime, timedelta
-from urllib.parse import quote, urlopen
+from urllib.parse import quote
+from urllib.request import urlopen
 
 # =====================================================================
 #  SETTINGS  (Update these values before building)
 # =====================================================================
 APP_NAME = "VyaparBill Pro"
-SELLER_WHATSAPP = "918941875809"     # <-- WhatsApp number with country code, without +
-PRO_ORIGINAL_PRICE_TEXT = "Rs 3,999 (1 Month)"
-PRO_PRICE_TEXT = "Only Rs 999 for 6 Months" # <-- Offer price text
-LICENSE_MONTHS = 6                   # License validity in months from activation
-FREE_TRIAL_DAYS = 7                  # Free Pro trial days on first install
-RENEW_WINDOW_DAYS = 30               # Days before expiry when renewal is allowed
-VERIFY_URL = ""                      # Optional server URL for online verification
-SECRET = b"RAHUL-THIS-SECRET-CODE-BUILD-2026"   # <-- Change secret before build
-FREE_BILL_LIMIT = 15                 # Max bills in free version after trial (0 = unlimited)
+SELLER_WHATSAPP = "918941875809"               # <-- WhatsApp number with country code, without +
+PRO_ORIGINAL_PRICE_TEXT = "Rs 3,999 (6 Month)"
+PRO_PRICE_TEXT = "OFFER NOW 7 Day Free And Rs 999 for 6 Months"    # <-- Offer price text
+LICENSE_MONTHS = 6                             # License validity in months from activation
+FREE_TRIAL_DAYS = 7                            # 7 days free Pro trial on first install
+RENEW_WINDOW_DAYS = 30                         # Days before expiry when renewal is allowed
+VERIFY_URL = ""                                # Optional server URL for online verification
+SECRET = b"RAHUL-THIS-SECRET-CODE-BUILD-2026"
+FREE_BILL_LIMIT = 15                           # Max bills in free version after trial (0 = unlimited)
 
 # =====================================================================
 #  LICENSE (HMAC based)   key format: VPRO-XXXX-XXXX-XXXX
@@ -87,435 +88,175 @@ if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "genkey":
     sys.exit(0)
 
 # =====================================================================
-#  TRANSLATIONS  (Pure English & Pure Hindi - No Hinglish)
+#  STRINGS (English Only)
 # =====================================================================
-STRINGS = {
-    "en": {
-        "dashboard": "Dashboard",
-        "create_bill": "Create Bill / POS",
-        "bills_list": "Bills & Invoices",
-        "inventory": "Inventory & HSN",
-        "warranty": "Warranty Tracker",
-        "khata": "Parties / Ledger",
-        "expenses": "Expenses",
-        "reports": "GST & Reports",
-        "firms": "Manage Firms",
-        "license": "Upgrade / Access Key",
-        "menu": "MENU",
-        "navigation": "Navigation",
-        "free_banner": "[b]FREE Version[/b]: Dashboard, Bill Creation, and Bills List are free.\nUpgrade to Pro for GST, Inventory, Warranty, Ledger, and Reports.",
-        "trial_banner": "[b][color=#0f766e]7-DAY FREE PRO TRIAL ACTIVE[/color][/b] (%d days left)\nAll Pro features unlocked for 7 days. %s — Hurry!",
-        "upgrade_btn": "Upgrade to Pro / Enter Access Key",
-        "pro_expiring": "[color=#c0392b][b]Pro expires in %d days (%s). Please renew.[/b][/color]",
-        "today_sale": "Today's Sale",
-        "month_sale": "This Month's Sale",
-        "total_due": "Total Due",
-        "bills_count": "Bills Created",
-        "bills_free_limit": "Bills (Free Limit)",
-        "month_exp": "Monthly Expense",
-        "low_stock": "Low Stock Items",
-        "last_7_days": "[b]Last 7 Days[/b]  (Blue = Sale%s)",
-        "red_exp": ", Red = Expense",
-        "edit_shop": "Edit Shop Details (Name, Phone, Address)",
-        "bill_type": "Bill Type",
-        "bill_edit": "EDIT BILL: ",
-        "firm": "Firm",
-        "inv_no_lbl": "Invoice / Bill Number (Edit to set starting series)",
-        "inv_no_hint": "Auto or Manual (e.g. 1 or INV-0001)",
-        "bill_date": "Bill Date",
-        "customer": "Customer Details",
-        "walkin_cust": "-- New / Walk-in Customer --",
-        "cust_name": "Customer Name",
-        "phone": "Phone Number",
-        "cust_gstin": "Customer GSTIN (Optional)",
-        "cust_addr": "Customer Address",
-        "place_supply": "Place of Supply (State)",
-        "items": "Items",
-        "item_name": "Item Name",
-        "hsn_sac": "HSN/SAC",
-        "qty": "Qty",
-        "rate": "Rate",
-        "disc_pct": "Disc%",
-        "serial_no": "Serial / IMEI Number",
-        "amount_gst": "Amount\n(Incl. GST)",
-        "add_manual": "+ Add Item Manually",
-        "add_inv": "+ From Inventory",
-        "extra_charges": "Extra Charges (Packing / Transport) Rs",
-        "paid_hint": "Amount Paid (Leave blank = Fully Paid)",
-        "edit_pay_note": "To modify payments, click [b]Payment[/b] on the Bills list.\nBalance due updates automatically.",
-        "update_bill": "UPDATE BILL",
-        "save_bill": "SAVE BILL & PREVIEW",
-        "sub_total": "Sub-total",
-        "discount": "Discount",
-        "taxable": "Taxable Value",
-        "extra": "Extra Charges",
-        "round_off": "Round-off",
-        "total": "TOTAL",
-        "excess_paid": "[color=#c0392b][b]EXCESS PAID: Return Rs %.2f[/b][/color]",
-        "due_credit": "[color=#d35400][b]Balance Due (Credit): Rs %.2f[/b][/color]",
-        "err_no_item": "Please add at least one item with quantity greater than 0.",
-        "err_free_limit": "Free version limit is %d bills",
-        "err_gst_cust": "Customer name is required for a GST Invoice.",
-        "err_dup_no": "Invoice number '%s' already exists for this bill type. Please enter a different number.",
-        "err_due_cust": "Rs %.2f will remain unpaid.\nPlease enter the customer's name for credit billing, or collect full payment.",
-        "excess_title": "Excess Payment Received",
-        "excess_msg": "[b][color=#c0392b]Customer paid EXCESS amount![/color][/b]\nBill Total: Rs %.2f\nReceived: Rs %.2f\n[b]Change to Return: Rs %.2f[/b]",
-        "return_change": "Returned Rs %.2f Change",
-        "keep_advance": "Keep as Advance in Ledger",
-        "cancel_edit_paid": "Cancel - Edit Paid Amount",
-        "short_title": "Partial Payment Received",
-        "short_msg": "[b][color=#d35400]Partial payment received![/color][/b]\nBill Total: Rs %.2f\nReceived: Rs %.2f\n[b]Balance Due: Rs %.2f[/b]\nCustomer: %s",
-        "save_credit": "Yes, Save Balance as Credit",
-        "go_back": "Go Back (Edit Amount)",
-        "bill_saved": "[b]Bill %s saved successfully![/b]",
-        "view_a4": "Full Page Preview (A4)",
-        "view_80mm": "80mm Thermal Receipt",
-        "share_wa": "Share via WhatsApp / Text",
-        "new_bill": "Create New Bill",
-        "search_bills": "Search: Bill No / Customer / Phone",
-        "all_bills": "All Bills",
-        "due_bills": "Unpaid / Due",
-        "paid_bills": "Fully Paid",
-        "total_due_lbl": "Total Due",
-        "from_date": "From: Select Date",
-        "to_date": "To: Select Date",
-        "received_lbl": "Paid",
-        "due_lbl": "DUE",
-        "fully_paid": "Fully Paid",
-        "view_btn": "Preview",
-        "pay_btn": "Payment",
-        "edit_btn": "Edit",
-        "del_btn": "Delete",
-        "repeat_btn": "Repeat",
-        "del_bill_q": "Delete bill %s?",
-        "no_bills": "No bills found.",
-        "load_more": "Load More (%d more)",
-        "search_item": "Search item...",
-        "add_btn": "+ Add",
-        "inv_empty": "Inventory is empty. Please add items in Inventory first.",
-        "select_item": "Select Item",
-        "item_saved": "Item saved.",
-        "name_req": "Name is required.",
-        "search_war": "Search: Serial / IMEI / Item / Customer",
-        "no_war": "No warranty items found. Select a warranty period when creating a bill.",
-        "to_receive": "To Receive",
-        "to_pay": "To Pay",
-        "settled": "Account Settled",
-        "new_party": "+ New Party",
-        "jama_btn": "Receive",
-        "udhaar_btn": "Credit",
-        "hist_btn": "History",
-        "month_exp_lbl": "This Month's Expenses",
-        "add_exp": "+ Add Expense",
-        "new_exp": "New Expense",
-        "exp_title_lbl": "Expense Title (Rent / Electricity / Tea...)",
-        "amount_lbl": "Amount (Rs)",
-        "note_lbl": "Note (Optional)",
-        "export_csv": "Export CSV (GSTR-1, HSN, Bills, Stock, Ledger)",
-        "db_backup": "Create Database Backup",
-        "new_firm": "+ New Firm",
-        "active_lbl": "(ACTIVE)",
-        "use_btn": "Use",
-        "ok": "OK",
-        "cancel": "Cancel",
-        "yes": "Yes",
-        "close": "Close",
-        "save": "Save",
-        "print_btn": "Print",
-        "pdf_save": "Save PDF",
-        "share_btn": "Share",
-        "pay_plus": "Payment +",
-        "select_date": "Select Date: Day / Month / Year",
-        "today": "Today",
-        "yesterday": "Yesterday",
-        "clear_date": "Clear Date (Show All)",
-        "pro_feature": "PRO Feature",
-        "upsell_msg": "[b]%s[/b]\nThis is a PRO feature. Enter an Access Key to unlock.\nOffer: [s]%s[/s] -> [b][color=#0f766e]%s[/color][/b] — Hurry!",
-        "enter_key": "Enter Access Key",
-        "buy_key": "Buy Key (WhatsApp)",
-        "later": "Later",
-        "daily_offer_title": "Special Pro Offer — Hurry!",
-        "daily_offer_msg": "[b][color=#1e1b4b]Unlock VyaparBill Pro![/color][/b]\n\nBuy Pro:  [s][color=#c0392b]%s[/color][/s]\nSpecial Offer:  [b][color=#0f766e]%s[/color][/b]\n\n[b]HURRY![/b] Limited time offer for 6 months full access.",
-        "cash_cust": "Cash Customer",
-        "pay_record": "PAYMENT RECORD",
-        "no_pay_yet": "No payments recorded yet.",
-        "total_received": "Total Received",
-        "rem_due": "BALANCE DUE",
-        "change_ret": "Change Returned",
-        "auth_sign": "Authorised Signatory",
-        "default_terms": "Thank you! Visit again.",
-        "font_missing_title": "Hindi Font Missing",
-        "font_missing_msg": "Devanagari font was not found on this device.\nDownloading font automatically if internet is available, or place 'NotoSansDevanagari-Regular.ttf' in the app folder.",
-    },
-    "hi": {
-        "dashboard": "मुख्य पृष्ठ",
-        "create_bill": "नया बिल बनाएं",
-        "bills_list": "सभी बिल और रसीदें",
-        "inventory": "स्टॉक और सामान",
-        "warranty": "वारंटी विवरण",
-        "khata": "ग्राहक और बहीखाता",
-        "expenses": "दैनिक खर्च",
-        "reports": "जीएसटी और रिपोर्ट",
-        "firms": "फर्म प्रबंधन",
-        "license": "प्रो सदस्यता / कुंजी",
-        "menu": "मेनू",
-        "navigation": "विकल्प सूची",
-        "free_banner": "[b]निःशुल्क संस्करण[/b]: मुख्य पृष्ठ, बिल बनाना और बिल सूची निःशुल्क हैं।\nजीएसटी, स्टॉक, वारंटी, बहीखाता और रिपोर्ट के लिए प्रो कुंजी प्राप्त करें।",
-        "trial_banner": "[b][color=#0f766e]7-दिन का निःशुल्क प्रो ट्रायल सक्रिय[/color][/b] (%d दिन शेष)\n7 दिनों तक सभी प्रो सुविधाएं उपलब्ध हैं। %s — जल्दी करें!",
-        "upgrade_btn": "प्रो संस्करण लें / कुंजी दर्ज करें",
-        "pro_expiring": "[color=#c0392b][b]प्रो सदस्यता %d दिनों में समाप्त होगी (%s)। कृपया नवीनीकरण करें।[/b][/color]",
-        "today_sale": "आज की बिक्री",
-        "month_sale": "इस माह की बिक्री",
-        "total_due": "कुल बकाया राशि",
-        "bills_count": "कुल बने बिल",
-        "bills_free_limit": "बिल (निःशुल्क सीमा)",
-        "month_exp": "इस माह का खर्च",
-        "low_stock": "कम स्टॉक वाले सामान",
-        "last_7_days": "[b]पिछले 7 दिन[/b]  (नीला = बिक्री%s)",
-        "red_exp": ", लाल = खर्च",
-        "edit_shop": "दुकान का विवरण बदलें (नाम, फ़ोन, पता)",
-        "bill_type": "बिल का प्रकार",
-        "bill_edit": "बिल सुधारें: ",
-        "firm": "फर्म",
-        "inv_no_lbl": "इनवॉइस / बिल संख्या (स्वयं बदलने पर आगे इसी क्रम से चलेगा)",
-        "inv_no_hint": "स्वतः या स्वयं दर्ज करें (जैसे 1 या INV-0001)",
-        "bill_date": "बिल की तिथि",
-        "customer": "ग्राहक का विवरण",
-        "walkin_cust": "-- नया / सामान्य ग्राहक --",
-        "cust_name": "ग्राहक का नाम",
-        "phone": "मोबाइल नंबर",
-        "cust_gstin": "ग्राहक जीएसटी नंबर (वैकल्पिक)",
-        "cust_addr": "ग्राहक का पता",
-        "place_supply": "आपूर्ति का स्थान (राज्य)",
-        "items": "सामान विवरण",
-        "item_name": "सामान का नाम",
-        "hsn_sac": "एचएसएन कोड",
-        "qty": "मात्रा",
-        "rate": "दर",
-        "disc_pct": "छूट%",
-        "serial_no": "सीरियल / आईएमईआई नंबर",
-        "amount_gst": "कुल राशि\n(जीएसटी सहित)",
-        "add_manual": "+ नया सामान जोड़ें",
-        "add_inv": "+ स्टॉक से चुनें",
-        "extra_charges": "अतिरिक्त शुल्क (पैकिंग / भाड़ा) रु.",
-        "paid_hint": "प्राप्त राशि (खाली छोड़ने पर पूरा भुगतान माना जाएगा)",
-        "edit_pay_note": "भुगतान बदलने के लिए बिल सूची में [b]भुगतान[/b] बटन दबाएं।\nबकाया राशि स्वतः अपडेट हो जाएगी।",
-        "update_bill": "बिल अपडेट करें",
-        "save_bill": "बिल सुरक्षित करें और देखें",
-        "sub_total": "उप-योग",
-        "discount": "छूट",
-        "taxable": "कर योग्य राशि",
-        "extra": "अतिरिक्त शुल्क",
-        "round_off": "पूर्णांकन",
-        "total": "कुल योग",
-        "excess_paid": "[color=#c0392b][b]अतिरिक्त राशि प्राप्त: रु. %.2f वापस लौटाएं[/b][/color]",
-        "due_credit": "[color=#d35400][b]बकाया राशि (उधार): रु. %.2f[/b][/color]",
-        "err_no_item": "कृपया कम से कम एक सामान जोड़ें जिसकी मात्रा 0 से अधिक हो।",
-        "err_free_limit": "निःशुल्क संस्करण में अधिकतम %d बिल ही बनाए जा सकते हैं",
-        "err_gst_cust": "जीएसटी इनवॉइस के लिए ग्राहक का नाम अनिवार्य है।",
-        "err_dup_no": "इनवॉइस संख्या '%s' पहले से मौजूद है। कृपया दूसरी संख्या दर्ज करें।",
-        "err_due_cust": "रु. %.2f बकाया रहेगा।\nउधार बिल के लिए ग्राहक का नाम दर्ज करें, या पूरा भुगतान लें।",
-        "excess_title": "अतिरिक्त भुगतान प्राप्त",
-        "excess_msg": "[b][color=#c0392b]ग्राहक ने बिल से अधिक राशि दी है![/color][/b]\nकुल बिल: रु. %.2f\nप्राप्त राशि: रु. %.2f\n[b]वापस लौटाने योग्य राशि: रु. %.2f[/b]",
-        "return_change": "रु. %.2f वापस लौटा दिए",
-        "keep_advance": "अग्रिम (जमा) खाते में रखें",
-        "cancel_edit_paid": "रद्द करें - प्राप्त राशि बदलें",
-        "short_title": "आंशिक भुगतान प्राप्त",
-        "short_msg": "[b][color=#d35400]बिल से कम राशि प्राप्त हुई है![/color][/b]\nकुल बिल: रु. %.2f\nप्राप्त राशि: रु. %.2f\n[b]शेष बकाया राशि: रु. %.2f[/b]\nग्राहक: %s",
-        "save_credit": "हाँ, बकाया राशि उधार में सुरक्षित करें",
-        "go_back": "वापस जाएं (राशि सुधारें)",
-        "bill_saved": "[b]बिल %s सफलतापूर्वक सुरक्षित हो गया![/b]",
-        "view_a4": "पूर्ण पृष्ठ पूर्वावलोकन (A4)",
-        "view_80mm": "80mm थर्मल रसीद",
-        "share_wa": "व्हाट्सएप / संदेश भेजें",
-        "new_bill": "नया बिल बनाएं",
-        "search_bills": "खोजें: बिल संख्या / ग्राहक / फ़ोन",
-        "all_bills": "सभी बिल",
-        "due_bills": "बकाया बिल",
-        "paid_bills": "पूर्ण भुगतान",
-        "total_due_lbl": "कुल बकाया",
-        "from_date": "तिथि से चुनें",
-        "to_date": "तिथि तक चुनें",
-        "received_lbl": "प्राप्त",
-        "due_lbl": "बकाया",
-        "fully_paid": "पूर्ण भुगतान",
-        "view_btn": "देखें",
-        "pay_btn": "भुगतान",
-        "edit_btn": "सुधारें",
-        "del_btn": "हटाएं",
-        "repeat_btn": "दोहराएं",
-        "del_bill_q": "क्या आप बिल %s को हटाना चाहते हैं?",
-        "no_bills": "कोई बिल नहीं मिला।",
-        "load_more": "और दिखाएं (%d और)",
-        "search_item": "सामान खोजें...",
-        "add_btn": "+ जोड़ें",
-        "inv_empty": "स्टॉक खाली है। कृपया पहले स्टॉक में सामान जोड़ें।",
-        "select_item": "सामान चुनें",
-        "item_saved": "सामान सुरक्षित हो गया।",
-        "name_req": "नाम दर्ज करना अनिवार्य है।",
-        "search_war": "खोजें: सीरियल / आईएमईआई / सामान / ग्राहक",
-        "no_war": "कोई वारंटी वाला सामान नहीं मिला। बिल बनाते समय वारंटी चुनें।",
-        "to_receive": "लेना है",
-        "to_pay": "देना है",
-        "settled": "हिसाब बराबर",
-        "new_party": "+ नया खाता",
-        "jama_btn": "जमा",
-        "udhaar_btn": "उधार",
-        "hist_btn": "विवरण",
-        "month_exp_lbl": "इस माह का कुल खर्च",
-        "add_exp": "+ नया खर्च जोड़ें",
-        "new_exp": "नया खर्च",
-        "exp_title_lbl": "खर्च का विवरण (किराया / बिजली / चाय...)",
-        "amount_lbl": "राशि (रु.)",
-        "note_lbl": "टिप्पणी (वैकल्पिक)",
-        "export_csv": "सीएसवी निर्यात (GSTR-1, HSN, बिल, स्टॉक, खाता)",
-        "db_backup": "डेटाबेस बैकअप लें",
-        "new_firm": "+ नई फर्म जोड़ें",
-        "active_lbl": "(सक्रिय)",
-        "use_btn": "चुनें",
-        "ok": "ठीक है",
-        "cancel": "रद्द करें",
-        "yes": "हाँ",
-        "close": "बंद करें",
-        "save": "सुरक्षित करें",
-        "print_btn": "प्रिंट करें",
-        "pdf_save": "पीडीएफ सुरक्षित करें",
-        "share_btn": "साझा करें",
-        "pay_plus": "भुगतान +",
-        "select_date": "तिथि चुनें: दिन / माह / वर्ष",
-        "today": "आज",
-        "yesterday": "कल",
-        "clear_date": "तिथि हटाएं (सभी दिखाएं)",
-        "pro_feature": "प्रो सुविधा",
-        "upsell_msg": "[b]%s[/b]\nयह एक प्रो सुविधा है। इसे खोलने के लिए एक्सेस कुंजी दर्ज करें।\nऑफर: [s]%s[/s] -> [b][color=#0f766e]%s[/color][/b] — जल्दी करें!",
-        "enter_key": "एक्सेस कुंजी दर्ज करें",
-        "buy_key": "कुंजी खरीदें (व्हाट्सएप)",
-        "later": "बाद में",
-        "daily_offer_title": "विशेष प्रो ऑफर — जल्दी करें!",
-        "daily_offer_msg": "[b][color=#1e1b4b]VyaparBill Pro अनलॉक करें![/color][/b]\n\nखरीदें प्रो:  [s][color=#c0392b]%s[/color][/s]\nविशेष ऑफर:  [b][color=#0f766e]%s[/color][/b]\n\n[b]जल्दी करें![/b] 6 महीने के लिए विशेष ऑफर।",
-        "cash_cust": "नकद ग्राहक",
-        "pay_record": "भुगतान विवरण",
-        "no_pay_yet": "अभी तक कोई भुगतान दर्ज नहीं है।",
-        "total_received": "कुल प्राप्त राशि",
-        "rem_due": "शेष बकाया राशि",
-        "change_ret": "वापस लौटाई गई राशि",
-        "auth_sign": "अधिकृत हस्ताक्षरकर्ता",
-        "default_terms": "धन्यवाद! पुनः पधारें।",
-        "font_missing_title": "हिन्दी फ़ॉन्ट उपलब्ध नहीं है",
-        "font_missing_msg": "आपके फ़ोन पर देवनागरी फ़ॉन्ट नहीं मिला।\nइंटरनेट उपलब्ध होने पर फ़ॉन्ट स्वतः डाउनलोड हो रहा है, या ऐप फ़ोल्डर में 'NotoSansDevanagari-Regular.ttf' फ़ाइल रखें।",
-    }
-}
+_APP_DIR = os.path.dirname(os.path.abspath(__file__))
 
-LANG = "en"
+STRINGS = {
+    "dashboard": "Dashboard",
+    "create_bill": "Create Bill / POS",
+    "bills_list": "Bills & Invoices",
+    "inventory": "Inventory & HSN",
+    "warranty": "Warranty Tracker",
+    "khata": "Parties / Ledger",
+    "expenses": "Expenses",
+    "reports": "GST & Reports",
+    "firms": "Manage Firms",
+    "license": "Upgrade / Access Key",
+    "menu": "MENU",
+    "navigation": "Navigation",
+    "free_banner": "[b]FREE Version[/b]: Dashboard, Bill Creation, and Bills List are free.\nUpgrade to Pro for GST, Inventory, Warranty, Ledger, and Reports.",
+    "trial_banner": "[b][color=#0f766e]7-DAY FREE PRO TRIAL ACTIVE[/color][/b] (%d days left)\nAll Pro features unlocked for 7 days. %s - Hurry!",
+    "upgrade_btn": "Upgrade to Pro / Enter Access Key",
+    "pro_expiring": "[color=#c0392b][b]Pro expires in %d days (%s). Please renew.[/b][/color]",
+    "today_sale": "Today's Sale",
+    "month_sale": "This Month's Sale",
+    "total_due": "Total Due",
+    "bills_count": "Bills Created",
+    "bills_free_limit": "Bills (Free Limit)",
+    "month_exp": "Monthly Expense",
+    "low_stock": "Low Stock Items",
+    "last_7_days": "[b]Last 7 Days[/b]  (Blue = Sale%s)",
+    "red_exp": ", Red = Expense",
+    "edit_shop": "Edit Shop Details (Name, Phone, Address)",
+    "bill_type": "Bill Type",
+    "bill_edit": "EDIT BILL: ",
+    "firm": "Firm",
+    "inv_no_lbl": "Invoice / Bill Number (Edit to set starting series)",
+    "inv_no_hint": "Auto or Manual (e.g. 1 or INV-0001)",
+    "bill_date": "Bill Date",
+    "customer": "Customer Details",
+    "walkin_cust": "-- New / Walk-in Customer --",
+    "cust_name": "Customer Name",
+    "phone": "Phone Number",
+    "cust_gstin": "Customer GSTIN (Optional)",
+    "cust_addr": "Customer Address",
+    "place_supply": "Place of Supply (State)",
+    "items": "Items",
+    "item_name": "Item Name",
+    "hsn_sac": "HSN/SAC",
+    "qty": "Qty",
+    "rate": "Rate",
+    "disc_pct": "Disc%",
+    "serial_no": "Serial / IMEI Number",
+    "amount_gst": "Amount\n(Incl. GST)",
+    "add_manual": "+ Add Item Manually",
+    "add_inv": "+ From Inventory",
+    "extra_charges": "Extra Charges (Packing / Transport) Rs",
+    "paid_hint": "Amount Paid (Leave blank = Fully Paid)",
+    "edit_pay_note": "To modify payments, click [b]Payment[/b] on the Bills list.\nBalance due updates automatically.",
+    "update_bill": "UPDATE BILL",
+    "save_bill": "SAVE BILL & PREVIEW",
+    "sub_total": "Sub-total",
+    "discount": "Discount",
+    "taxable": "Taxable Value",
+    "extra": "Extra Charges",
+    "round_off": "Round-off",
+    "total": "TOTAL",
+    "excess_paid": "[color=#c0392b][b]EXCESS PAID: Return Rs %.2f[/b][/color]",
+    "due_credit": "[color=#d35400][b]Balance Due (Credit): Rs %.2f[/b][/color]",
+    "err_no_item": "Please add at least one item with quantity greater than 0.",
+    "err_free_limit": "Free version limit is %d bills",
+    "err_gst_cust": "Customer name is required for a GST Invoice.",
+    "err_dup_no": "Invoice number '%s' already exists for this bill type. Please enter a different number.",
+    "err_due_cust": "Rs %.2f will remain unpaid.\nPlease enter the customer's name for credit billing, or collect full payment.",
+    "excess_title": "Excess Payment Received",
+    "excess_msg": "[b][color=#c0392b]Customer paid EXCESS amount![/color][/b]\nBill Total: Rs %.2f\nReceived: Rs %.2f\n[b]Change to Return: Rs %.2f[/b]",
+    "return_change": "Returned Rs %.2f Change",
+    "keep_advance": "Keep as Advance in Ledger",
+    "cancel_edit_paid": "Cancel - Edit Paid Amount",
+    "short_title": "Partial Payment Received",
+    "short_msg": "[b][color=#d35400]Partial payment received![/color][/b]\nBill Total: Rs %.2f\nReceived: Rs %.2f\n[b]Balance Due: Rs %.2f[/b]\nCustomer: %s",
+    "save_credit": "Yes, Save Balance as Credit",
+    "go_back": "Go Back (Edit Amount)",
+    "bill_saved": "[b]Bill %s saved successfully![/b]",
+    "view_a4": "Full Page Preview (A4)",
+    "view_80mm": "80mm Thermal Receipt",
+    "share_wa": "Share via WhatsApp / Text",
+    "new_bill": "Create New Bill",
+    "search_bills": "Search: Bill No / Customer / Phone",
+    "all_bills": "All Bills",
+    "due_bills": "Unpaid / Due",
+    "paid_bills": "Fully Paid",
+    "total_due_lbl": "Total Due",
+    "from_date": "From: Select Date",
+    "to_date": "To: Select Date",
+    "received_lbl": "Paid",
+    "due_lbl": "DUE",
+    "fully_paid": "Fully Paid",
+    "view_btn": "Preview",
+    "pay_btn": "Payment",
+    "edit_btn": "Edit",
+    "del_btn": "Delete",
+    "repeat_btn": "Repeat",
+    "del_bill_q": "Delete bill %s?",
+    "no_bills": "No bills found.",
+    "load_more": "Load More (%d more)",
+    "search_item": "Search item...",
+    "add_btn": "+ Add",
+    "inv_empty": "Inventory is empty. Please add items in Inventory first.",
+    "select_item": "Select Item",
+    "item_saved": "Item saved.",
+    "name_req": "Name is required.",
+    "search_war": "Search: Serial / IMEI / Item / Customer",
+    "no_war": "No warranty items found. Select a warranty period when creating a bill.",
+    "to_receive": "To Receive",
+    "to_pay": "To Pay",
+    "settled": "Account Settled",
+    "new_party": "+ New Party",
+    "jama_btn": "Receive",
+    "udhaar_btn": "Credit",
+    "hist_btn": "History",
+    "month_exp_lbl": "This Month's Expenses",
+    "add_exp": "+ Add Expense",
+    "new_exp": "New Expense",
+    "exp_title_lbl": "Expense Title (Rent / Electricity / Tea...)",
+    "amount_lbl": "Amount (Rs)",
+    "note_lbl": "Note (Optional)",
+    "export_csv": "Export CSV (GSTR-1, HSN, Bills, Stock, Ledger)",
+    "db_backup": "Create Database Backup",
+    "new_firm": "+ New Firm",
+    "active_lbl": "(ACTIVE)",
+    "use_btn": "Use",
+    "ok": "OK",
+    "cancel": "Cancel",
+    "yes": "Yes",
+    "close": "Close",
+    "save": "Save",
+    "print_btn": "Print",
+    "pdf_save": "Save PDF",
+    "share_btn": "Share",
+    "pay_plus": "Payment +",
+    "select_date": "Select Date: Day / Month / Year",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "clear_date": "Clear Date (Show All)",
+    "pro_feature": "PRO Feature",
+    "upsell_msg": "[b]%s[/b]\nThis is a PRO feature. Enter an Access Key to unlock.\nOffer: [s]%s[/s] -> [b][color=#0f766e]%s[/color][/b] - Hurry!",
+    "enter_key": "Enter Access Key",
+    "buy_key": "Buy Key (WhatsApp)",
+    "later": "Later",
+    "daily_offer_title": "Special Pro Offer - Hurry!",
+    "daily_offer_msg": "[b][color=#1e1b4b]Unlock VyaparBill Pro![/color][/b]\n\nBuy Pro:  [s][color=#c0392b]%s[/color][/s]\nSpecial Offer:  [b][color=#0f766e]%s[/color][/b]\n\n[b]HURRY![/b] Limited time offer for 6 months full access.",
+    "cash_cust": "Cash Customer",
+    "pay_record": "PAYMENT RECORD",
+    "no_pay_yet": "No payments recorded yet.",
+    "total_received": "Total Received",
+    "rem_due": "BALANCE DUE",
+    "change_ret": "Change Returned",
+    "auth_sign": "Authorised Signatory",
+    "default_terms": "Thank you! Visit again.",
+}
 
 
 def tr(key, *args):
-    txt = STRINGS.get(LANG, STRINGS["en"]).get(key, STRINGS["en"].get(key, key))
+    txt = STRINGS.get(key, key)
     if args:
         try:
             return txt % args
         except Exception:
             return txt
     return txt
-
-
-# =====================================================================
-#  UNICODE / HINDI FONT RESOLVER (Fixes box rendering on Android/Pydroid)
-# =====================================================================
-_APP_DIR = os.path.dirname(os.path.abspath(__file__))
-_FONT_CANDIDATES = [
-    os.path.join(_APP_DIR, "NotoSansDevanagari-Regular.ttf"),
-    os.path.join(_APP_DIR, "NotoSansDevanagari.ttf"),
-    os.path.join(_APP_DIR, "Mangal.ttf"),
-    os.path.join(_APP_DIR, "unicode.ttf"),
-    "/system/fonts/NotoSansDevanagari-Regular.ttf",
-    "/system/fonts/NotoSansDevanagariUI-Regular.ttf",
-    "/system/fonts/NotoSerifDevanagari-Regular.ttf",
-    "/system/fonts/DroidSansDevanagari-Regular.ttf",
-    "/system/fonts/KohinoorDevanagari-Regular.ttf",
-    "/system/fonts/Hind-Regular.ttf",
-    "/system/fonts/SamsungSans-Regular.ttf",
-    "/system/fonts/DroidSansFallback.ttf",
-    "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf",
-    "/usr/share/fonts/truetype/noto/NotoSansDevanagariUI-Regular.ttf",
-    "/usr/share/fonts/opentype/noto/NotoSansDevanagari-Regular.otf",
-    "/usr/share/fonts/truetype/lohit-devanagari/Lohit-Devanagari.ttf",
-    "C:/Windows/Fonts/mangal.ttf",
-    "C:/Windows/Fonts/Nirmala.ttf",
-    "C:/Windows/Fonts/kokila.ttf",
-    "/Library/Fonts/Arial Unicode.ttf",
-    "/System/Library/Fonts/Kohinoor.ttc",
-]
-
-
-def _scan_system_devanagari_fonts():
-    search_dirs = ["/system/fonts", "/product/fonts", "/usr/share/fonts", "C:/Windows/Fonts"]
-    keywords = ("devanagari", "mangal", "nirmala", "kohinoor", "lohit", "hind", "poppins", "noto")
-    found = []
-    for d in search_dirs:
-        if not os.path.isdir(d):
-            continue
-        try:
-            for root_dir, _, files in os.walk(d):
-                for fn in files:
-                    low = fn.lower()
-                    if low.endswith(".ttf") and any(k in low for k in keywords):
-                        full = os.path.join(root_dir, fn)
-                        score = 0 if any(x in low for x in ("devanagari", "mangal", "nirmala", "lohit", "kohinoor")) else 1
-                        found.append((score, full))
-        except Exception:
-            continue
-    found.sort(key=lambda x: x[0])
-    return [f[1] for f in found]
-
-
-def find_unicode_font(extra_dir=None):
-    cands = []
-    if extra_dir:
-        cands.extend([
-            os.path.join(extra_dir, "NotoSansDevanagari-Regular.ttf"),
-            os.path.join(extra_dir, "unicode.ttf"),
-        ])
-    cands.extend(_FONT_CANDIDATES)
-    for f in cands:
-        if os.path.isfile(f) and os.path.getsize(f) > 10240:
-            return f
-    for f in _scan_system_devanagari_fonts():
-        if os.path.isfile(f) and os.path.getsize(f) > 10240:
-            return f
-    return None
-
-
-def ensure_hindi_font(target_dir, on_ready=None):
-    existing = find_unicode_font(target_dir)
-    if existing:
-        return existing
-    os.makedirs(target_dir, exist_ok=True)
-    dest = os.path.join(target_dir, "NotoSansDevanagari-Regular.ttf")
-    urls = [
-        "https://raw.githubusercontent.com/googlefonts/noto-fonts/main/hinted/ttf/NotoSansDevanagari/NotoSansDevanagari-Regular.ttf",
-        "https://github.com/google/fonts/raw/main/ofl/notosansdevanagari/NotoSansDevanagari%5Bwdth%2Cwght%5D.ttf",
-    ]
-
-    def worker():
-        for u in urls:
-            try:
-                with urlopen(u, timeout=12) as resp:
-                    data = resp.read()
-                if len(data) > 30000:
-                    tmp = dest + ".tmp"
-                    with open(tmp, "wb") as fp:
-                        fp.write(data)
-                    os.replace(tmp, dest)
-                    if on_ready:
-                        on_ready(dest)
-                    return
-            except Exception:
-                continue
-
-    import threading
-    threading.Thread(target=worker, daemon=True).start()
-    return None
 
 
 # =====================================================================
@@ -528,10 +269,10 @@ STATES = ["Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh
           "Chandigarh", "Puducherry", "Andaman & Nicobar", "Dadra & Nagar Haveli and Daman & Diu", "Lakshadweep"]
 KINDS = ["Cash Memo", "GST Invoice", "Estimate", "Challan"]
 KIND_LABEL = {
-    "en": {"Cash Memo": "Cash Memo / Non-GST Bill", "GST Invoice": "GST Tax Invoice",
-           "Estimate": "Estimate / Quotation", "Challan": "Delivery Challan"},
-    "hi": {"Cash Memo": "नकद रसीद / गैर-जीएसटी बिल", "GST Invoice": "जीएसटी कर इनवॉइस",
-           "Estimate": "अनुमान / कोटेशन", "Challan": "डिलीवरी चालान"}
+    "Cash Memo": "Cash Memo / Non-GST Bill",
+    "GST Invoice": "GST Tax Invoice",
+    "Estimate": "Estimate / Quotation",
+    "Challan": "Delivery Challan",
 }
 PAY_MODES = ["Cash", "UPI", "Card", "Bank", "Credit / Udhaar"]
 GST_OPTS = ["GST 0%", "GST 5%", "GST 12%", "GST 18%", "GST 28%"]
@@ -541,7 +282,7 @@ SALE_KINDS = "('GST Invoice','Cash Memo')"
 
 
 def get_kind_label(k):
-    return KIND_LABEL.get(LANG, KIND_LABEL["en"]).get(k, k)
+    return KIND_LABEL.get(k, k)
 
 
 def num(s, default=0.0):
@@ -822,12 +563,12 @@ def sync_ledger(db, bid):
 def add_payment(db, bid, amount, mode="Cash", note="", pdate=None):
     b = db.row("SELECT * FROM bills WHERE id=?", (bid,))
     if not b or b["kind"] not in SALE:
-        return "Payment cannot be recorded on this bill type." if LANG == "en" else "इस बिल पर भुगतान दर्ज नहीं किया जा सकता।"
+        return "Payment cannot be recorded on this bill type."
     amount = round(num(amount), 2)
     if amount <= 0:
-        return "Enter an amount greater than 0." if LANG == "en" else "0 से अधिक राशि दर्ज करें।"
+        return "Enter an amount greater than 0."
     if amount > b["due"] + 0.005:
-        return ("Remaining balance is only Rs %.2f." % b["due"]) if LANG == "en" else ("शेष बकाया केवल रु. %.2f है।" % b["due"])
+        return "Remaining balance is only Rs %.2f." % b["due"]
     db.c.execute("INSERT INTO payments(bill_id,d,amount,mode,note) VALUES(?,?,?,?,?)",
                  (bid, pdate or date.today().isoformat(), amount, mode, note))
     recompute(db, bid)
@@ -883,7 +624,7 @@ def update_bill(db, bid, cust, lines, extra, mode, pro, bdate=None, manual_no=""
          t["total"], mode, bid))
     if bdate:
         db.c.execute("UPDATE bills SET d=? WHERE id=?", (bdate, bid))
-        db.c.execute("UPDATE payments SET d=? WHERE bill_id=? AND note IN ('At time of billing', 'Bill ke waqt')", (bdate, bid))
+        db.c.execute("UPDATE payments SET d=? WHERE bill_id=? AND note = 'At time of billing'", (bdate, bid))
     if kind in ("Estimate", "Challan"):
         db.c.execute("UPDATE bills SET paid=0, due=0 WHERE id=?", (bid,))
     else:
@@ -969,13 +710,12 @@ def license_status(db):
 def activate_license(db, key):
     k = norm_key(key)
     if not check_key(k):
-        return ("Invalid access key.\nEntered: %s\nFormat: VPRO-XXXX-XXXX-XXXX" % (k or "(empty)")) if LANG == "en" else (
-            "यह कुंजी सही नहीं है।\nदर्ज कुंजी: %s\nप्रारूप: VPRO-XXXX-XXXX-XXXX" % (k or "(खाली)"))
+        return "Invalid access key.\nEntered: %s\nFormat: VPRO-XXXX-XXXX-XXXX" % (k or "(empty)")
     used = [x for x in (db.get("used_keys") or "").split(",") if x]
     if k in used and k not in TEST_KEYS:
-        return "This key has already been used. Please obtain a new key." if LANG == "en" else "यह कुंजी पहले ही उपयोग हो चुकी है। कृपया नई कुंजी प्राप्त करें।"
+        return "This key has already been used. Please obtain a new key."
     if not online_verify(k):
-        return "Key verification failed (revoked)." if LANG == "en" else "कुंजी सत्यापित नहीं हो सकी।"
+        return "Key verification failed (revoked)."
     active, exp, left = has_paid_license(db)
     base = _today_safe(db)
     if active and exp and exp > base:
@@ -1226,50 +966,11 @@ def bill_html(bill, lines, firm, pays=None, thermal=False):
     return "".join(o)
 
 
-def _pdf_unicode_font(bill, lines, firm, pays):
-    try:
-        txt = json.dumps([bill, lines, firm, pays or []], default=str, ensure_ascii=False)
-        txt.encode("latin-1")
-        return None
-    except UnicodeEncodeError:
-        pass
-    from fpdf import FPDF
-    f = find_unicode_font()
-    if f:
-        try:
-            t = FPDF()
-            try:
-                t.add_font("UNI", "", f, uni=True)
-            except TypeError:
-                t.add_font("UNI", "", f)
-            return f
-        except Exception:
-            pass
-    return None
-
-
 def make_pdf(bill, lines, firm, path, thermal=False, pays=None):
     from fpdf import FPDF
 
-    uni = _pdf_unicode_font(bill, lines, firm, pays)
-
     def L(s):
-        s = str(s if s is not None else "")
-        return s if uni else s.encode("latin-1", "replace").decode("latin-1")
-
-    reg = {}
-
-    def sf(style, size):
-        if uni:
-            if reg.get("id") != id(pdf):
-                try:
-                    pdf.add_font("UNI", "", uni, uni=True)
-                except TypeError:
-                    pdf.add_font("UNI", "", uni)
-                reg["id"] = id(pdf)
-            pdf.set_font("UNI", "", size)
-        else:
-            pdf.set_font("Arial", style, size)
+        return str(s if s is not None else "").encode("latin-1", "replace").decode("latin-1")
 
     title = {"GST Invoice": "TAX INVOICE", "Cash Memo": "CASH MEMO / BILL OF SUPPLY",
              "Estimate": "ESTIMATE / QUOTATION", "Challan": "DELIVERY CHALLAN"}[bill["kind"]]
@@ -1296,17 +997,17 @@ def make_pdf(bill, lines, firm, path, thermal=False, pays=None):
         pdf.set_margins(3, 3, 3)
         pdf.set_auto_page_break(True, 3)
         pdf.add_page()
-        sf("B", 11)
+        pdf.set_font("Arial", "B", 11)
         pdf.multi_cell(0, 5, L(firm["name"]), 0, "C")
-        sf("", 7)
+        pdf.set_font("Arial", "", 7)
         if firm.get("address"):
             pdf.multi_cell(0, 3.5, L(firm["address"]), 0, "C")
         if info:
             pdf.multi_cell(0, 3.5, L("  ".join(info)), 0, "C")
         pdf.ln(1)
-        sf("B", 9)
+        pdf.set_font("Arial", "B", 9)
         pdf.cell(0, 5, title.split(" /")[0], 0, 1, "C")
-        sf("", 8)
+        pdf.set_font("Arial", "", 8)
         pdf.cell(0, 4, L("No: %s   Date: %s" % (bill["no"], bill["d"])), 0, 1)
         if bill.get("cname"):
             pdf.cell(0, 4, L("Cust: " + bill["cname"]), 0, 1)
@@ -1314,9 +1015,9 @@ def make_pdf(bill, lines, firm, path, thermal=False, pays=None):
             pdf.cell(0, 4, L("Ph: " + bill["cphone"]), 0, 1)
         pdf.cell(0, 3, "-" * 58, 0, 1)
         for l in lines:
-            sf("B", 8)
+            pdf.set_font("Arial", "B", 8)
             pdf.multi_cell(0, 4, L(l["name"]), 0, "L")
-            sf("", 8)
+            pdf.set_font("Arial", "", 8)
             t = "%s %s x %.2f" % (fmt(l["qty"]), l.get("unit", ""), l["rate"])
             if l["disc"]:
                 t += " -%s%%" % fmt(l["disc"])
@@ -1325,16 +1026,16 @@ def make_pdf(bill, lines, firm, path, thermal=False, pays=None):
             pdf.cell(48, 4, L(t), 0, 0)
             pdf.cell(0, 4, "%.2f" % l["amount"], 0, 1, "R")
             if l.get("serial"):
-                sf("I", 7)
+                pdf.set_font("Arial", "I", 7)
                 pdf.cell(0, 3.5, L("S/N: " + l["serial"]), 0, 1)
             if warr(l):
-                sf("I", 7)
+                pdf.set_font("Arial", "I", 7)
                 pdf.cell(0, 3.5, L(warr(l)), 0, 1)
-        sf("", 8)
+        pdf.set_font("Arial", "", 8)
         pdf.cell(0, 3, "-" * 58, 0, 1)
 
         def tr_row(lbl, val, bold=False):
-            sf("B" if bold else "", 9 if bold else 8)
+            pdf.set_font("Arial", "B" if bold else "", 9 if bold else 8)
             pdf.cell(40, 4.5, L(lbl), 0, 0)
             pdf.cell(0, 4.5, val, 0, 1, "R")
 
@@ -1357,14 +1058,14 @@ def make_pdf(bill, lines, firm, path, thermal=False, pays=None):
         if bill.get("refund"):
             tr_row("Change Returned", "%.2f" % bill["refund"])
         if pays and bill["kind"] in ("GST Invoice", "Cash Memo"):
-            sf("", 7)
+            pdf.set_font("Arial", "", 7)
             for p in pays:
                 pdf.cell(0, 3.5, L("%s %s  %.2f" % (p["d"], p["mode"], p["amount"])), 0, 1)
-        sf("I", 7)
+        pdf.set_font("Arial", "I", 7)
         pdf.multi_cell(0, 3.5, L(inr_words(bill["total"])), 0, "L")
         if firm.get("upi"):
             pdf.cell(0, 4, L("UPI: " + firm["upi"]), 0, 1, "C")
-        sf("", 7)
+        pdf.set_font("Arial", "", 7)
         pdf.multi_cell(0, 3.5, L(firm.get("terms") or "Thank you! Visit again."), 0, "C")
         pdf.output(path, "F")
         return path
@@ -1374,17 +1075,17 @@ def make_pdf(bill, lines, firm, path, thermal=False, pays=None):
     pdf.set_margins(10, 10, 10)
     pdf.set_auto_page_break(True, 15)
     pdf.add_page()
-    sf("B", 16)
+    pdf.set_font("Arial", "B", 16)
     pdf.cell(0, 8, L(firm["name"]), 0, 1, "C")
-    sf("", 9)
+    pdf.set_font("Arial", "", 9)
     if firm.get("address"):
         pdf.multi_cell(0, 4.5, L(firm["address"]), 0, "C")
     if info:
         pdf.cell(0, 4.5, L("   ".join(info)), 0, 1, "C")
     pdf.ln(2)
-    sf("B", 12)
+    pdf.set_font("Arial", "B", 12)
     pdf.cell(0, 8, title, 1, 1, "C")
-    sf("", 9)
+    pdf.set_font("Arial", "", 9)
     left = "Bill To: %s\n" % (bill.get("cname") or "Cash Customer")
     if bill.get("cphone"):
         left += "Phone: %s\n" % bill["cphone"]
@@ -1405,12 +1106,12 @@ def make_pdf(bill, lines, firm, path, thermal=False, pays=None):
     pdf.rect(10, y, 190, y3 - y)
     pdf.set_y(y3 + 2)
     W = [8, 62, 20, 16, 22, 12, 12, 38]
-    sf("B", 8)
+    pdf.set_font("Arial", "B", 8)
     for w, h in zip(W, ["#", "Item", "HSN/SAC", "Qty", "Rate", "Disc%", "GST%", "Amount"]):
         pdf.cell(w, 6, h, 1, 0, "C")
     pdf.ln(6)
     for i, l in enumerate(lines, 1):
-        sf("", 8)
+        pdf.set_font("Arial", "", 8)
         vals = [str(i), L(l["name"])[:36], L(l.get("hsn", "")), "%s %s" % (fmt(l["qty"]), L(l.get("unit", ""))),
                 "%.2f" % l["rate"], fmt(l["disc"]), fmt(l["gst"]) if gstmode else "-", "%.2f" % l["amount"]]
         for k, (w, v) in enumerate(zip(W, vals)):
@@ -1418,12 +1119,12 @@ def make_pdf(bill, lines, firm, path, thermal=False, pays=None):
         pdf.ln(6)
         extra = "  ".join(x for x in (("S/N: " + l["serial"]) if l.get("serial") else "", warr(l)) if x)
         if extra:
-            sf("I", 7)
+            pdf.set_font("Arial", "I", 7)
             pdf.cell(190, 4, L("     " + extra), 1, 1)
     pdf.ln(2)
 
     def tr_row(lbl, val, bold=False):
-        sf("B" if bold else "", 10 if bold else 9)
+        pdf.set_font("Arial", "B" if bold else "", 10 if bold else 9)
         pdf.cell(120, 5.5, "", 0, 0)
         pdf.cell(40, 5.5, L(lbl), 0, 0)
         pdf.cell(30, 5.5, val, 0, 1, "R")
@@ -1448,32 +1149,32 @@ def make_pdf(bill, lines, firm, path, thermal=False, pays=None):
         tr_row("Change Returned", "%.2f" % bill["refund"])
     if pays and bill["kind"] in ("GST Invoice", "Cash Memo"):
         pdf.ln(1)
-        sf("B", 9)
+        pdf.set_font("Arial", "B", 9)
         pdf.cell(0, 5, "Payment Record", 0, 1)
-        sf("", 8)
+        pdf.set_font("Arial", "", 8)
         for p in pays:
             pdf.cell(30, 4.5, L(p["d"]), 0, 0)
             pdf.cell(30, 4.5, L(p["mode"]), 0, 0)
             pdf.cell(30, 4.5, "%.2f" % p["amount"], 0, 0, "R")
             pdf.cell(0, 4.5, L("  " + (p.get("note") or "")), 0, 1)
     pdf.ln(2)
-    sf("B", 9)
+    pdf.set_font("Arial", "B", 9)
     pdf.multi_cell(0, 5, L("Amount in words: " + inr_words(bill["total"])), 0, "L")
     if firm.get("upi"):
-        sf("", 9)
+        pdf.set_font("Arial", "", 9)
         pdf.cell(0, 5, L("Pay via UPI: " + firm["upi"]), 0, 1)
     pdf.ln(2)
-    sf("", 8)
+    pdf.set_font("Arial", "", 8)
     pdf.multi_cell(0, 4, L("Terms: " + (firm.get("terms") or "Goods once sold will not be taken back.")), 0, "L")
     pdf.ln(6)
-    sf("B", 9)
+    pdf.set_font("Arial", "B", 9)
     pdf.cell(0, 5, L("For " + firm["name"]), 0, 1, "R")
     pdf.output(path, "F")
     return path
 
 
 # =====================================================================
-#  KIVY UI
+#  KIVY UI (English Only)
 # =====================================================================
 os.environ.setdefault("KIVY_NO_ARGS", "1")
 from kivy.config import Config
@@ -1484,7 +1185,6 @@ from kivy.app import App
 from kivy.lang import Builder
 from kivy.metrics import dp, sp
 from kivy.core.window import Window
-from kivy.core.text import LabelBase
 from kivy.utils import platform, escape_markup
 from kivy.clock import Clock
 from kivy.graphics import Color, RoundedRectangle, Rectangle, Line
@@ -1494,52 +1194,18 @@ from kivy.uix.scrollview import ScrollView
 from kivy.uix.label import Label
 from kivy.uix.button import Button
 from kivy.uix.textinput import TextInput
-from kivy.uix.spinner import Spinner, SpinnerOption
+from kivy.uix.spinner import Spinner
 from kivy.uix.popup import Popup
 from kivy.uix.modalview import ModalView
 from kivy.uix.widget import Widget
 
 PRIMARY = (.22, .19, .72, 1)
-PRIMARY_DARK = (.12, .11, .34, 1)
 ACCENT_TEAL = (.06, .48, .44, 1)
 BG_SOFT = (.95, .96, .99, 1)
 GREY = (.48, .50, .56, 1)
 RED = (.78, .18, .22, 1)
 GREEN = (.09, .58, .33, 1)
 AMBER = (.85, .45, .08, 1)
-
-UI_FONT = find_unicode_font()
-ACTIVE_FONT_NAME = "Roboto"
-
-
-def register_hindi_font(font_path):
-    global UI_FONT, ACTIVE_FONT_NAME
-    if not font_path or not os.path.isfile(font_path):
-        return False
-    try:
-        LabelBase.register(
-            name="Roboto",
-            fn_regular=font_path,
-            fn_bold=font_path,
-            fn_italic=font_path,
-            fn_bolditalic=font_path,
-        )
-        LabelBase.register(
-            name="HindiFont",
-            fn_regular=font_path,
-            fn_bold=font_path,
-            fn_italic=font_path,
-            fn_bolditalic=font_path,
-        )
-        UI_FONT = font_path
-        ACTIVE_FONT_NAME = "HindiFont"
-        return True
-    except Exception:
-        return False
-
-
-if UI_FONT:
-    register_hindi_font(UI_FONT)
 
 Builder.load_string("""
 <Lbl>:
@@ -1568,56 +1234,35 @@ Builder.load_string("""
 
 
 class Lbl(Label):
-    def __init__(self, **kw):
-        kw.setdefault("font_name", ACTIVE_FONT_NAME)
-        super().__init__(**kw)
+    pass
 
 
 class Btn(Button):
-    def __init__(self, **kw):
-        kw.setdefault("font_name", ACTIVE_FONT_NAME)
-        super().__init__(**kw)
+    pass
 
 
 class TI(TextInput):
-    def __init__(self, **kw):
-        kw.setdefault("font_name", ACTIVE_FONT_NAME)
-        super().__init__(**kw)
-
-
-class HindiSpinnerOption(SpinnerOption):
-    def __init__(self, **kw):
-        kw.setdefault("font_name", ACTIVE_FONT_NAME)
-        super().__init__(**kw)
+    pass
 
 
 class Sp(Spinner):
     def __init__(self, **kw):
         kw.setdefault("size_hint_y", None)
         kw.setdefault("height", dp(42))
-        kw.setdefault("font_name", ACTIVE_FONT_NAME)
-        kw.setdefault("option_cls", HindiSpinnerOption)
         super().__init__(background_normal="", background_color=(.89, .91, .99, 1), color=(.1, .12, .28, 1), **kw)
 
 
 class Panel(BoxLayout):
-    def __init__(self, bg=(1, 1, 1, 1), rad=10, border_col=None, **kw):
+    def __init__(self, bg=(1, 1, 1, 1), rad=10, **kw):
         super().__init__(**kw)
-        self._bcol = border_col
         with self.canvas.before:
             Color(*bg)
             self._r = RoundedRectangle(pos=self.pos, size=self.size, radius=[dp(rad)])
-        if border_col:
-            with self.canvas.after:
-                Color(*border_col)
-                self._bl = Line(rounded_rectangle=(self.x, self.y, self.width, self.height, dp(rad)), width=1)
         self.bind(pos=self._u, size=self._u)
 
     def _u(self, *a):
         self._r.pos = self.pos
         self._r.size = self.size
-        if self._bcol:
-            self._bl.rounded_rectangle = (self.x, self.y, self.width, self.height, self._r.radius[0])
 
 
 class Cell(Lbl):
@@ -1652,11 +1297,11 @@ class Sheet(Panel):
         self._sl.rectangle = (self.x, self.y, self.width, self.height)
 
 
-def card(h, bg=(1, 1, 1, 1), border_col=(.85, .87, .94, 1), **kw):
+def card(h, bg=(1, 1, 1, 1), **kw):
     kw.setdefault("orientation", "vertical")
     kw.setdefault("padding", dp(10))
     kw.setdefault("spacing", dp(4))
-    return Panel(bg=bg, border_col=border_col, size_hint_y=None, height=dp(h), **kw)
+    return Panel(bg=bg, size_hint_y=None, height=dp(h), **kw)
 
 
 def scroll_list(spacing=8):
@@ -1671,11 +1316,11 @@ def popup(title, content, h=300, w=.94, full=False):
     if full:
         p = Popup(title=title, content=content, size_hint=(1, 1),
                   background="", background_color=(.97, .97, 1, 1), title_color=(.1, .1, .3, 1),
-                  separator_color=PRIMARY, title_font=ACTIVE_FONT_NAME)
+                  separator_color=PRIMARY)
     else:
         p = Popup(title=title, content=content, size_hint=(w, None), height=min(dp(h), Window.height * .92),
                   background="", background_color=(.97, .97, 1, 1), title_color=(.1, .1, .3, 1),
-                  separator_color=PRIMARY, title_font=ACTIVE_FONT_NAME)
+                  separator_color=PRIMARY)
     p.open()
     return p
 
@@ -1894,7 +1539,7 @@ def share_text(text):
             chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             act.startActivity(chooser)
         except Exception as e:
-            msg("Share Text", str(text) + "\n\n(Share intent error: %s)" % e, 520)
+            msg("Share Text", str(text) + "\n\n(Share error: %s)" % e, 520)
     else:
         try:
             from kivy.core.clipboard import Clipboard
@@ -1935,8 +1580,36 @@ def android_print(html, job):
     Clock.schedule_once(lambda dt: go(), 1.5)
 
 
+def copy_to_android_downloads(src_path, filename):
+    if platform != "android":
+        return src_path
+    if src_path.startswith("/storage/emulated/0/Download"):
+        return src_path
+    try:
+        from jnius import autoclass
+        ContentValues = autoclass("android.content.ContentValues")
+        MediaStoreDownloads = autoclass("android.provider.MediaStore$Downloads")
+        act = _android_activity()
+        cr = act.getContentResolver()
+        cv = ContentValues()
+        cv.put("_display_name", filename)
+        cv.put("mime_type", "application/pdf")
+        cv.put("relative_path", "Download/VyaparBill")
+        uri = cr.insert(MediaStoreDownloads.EXTERNAL_CONTENT_URI, cv)
+        if uri is not None:
+            out_s = cr.openOutputStream(uri)
+            with open(src_path, "rb") as f:
+                data = f.read()
+            out_s.write(data)
+            out_s.flush()
+            out_s.close()
+            return "/storage/emulated/0/Download/VyaparBill/" + filename
+    except Exception:
+        pass
+    return src_path
+
+
 def out_dir():
-    """Returns internal memory Download folder (VyaparBill subfolder) with safe fallback."""
     cands = []
     if platform == "android":
         cands.extend([
@@ -1944,8 +1617,7 @@ def out_dir():
             "/storage/emulated/0/Download",
         ])
     else:
-        home_dl = os.path.join(os.path.expanduser("~"), "Downloads", "VyaparBill")
-        cands.append(home_dl)
+        cands.append(os.path.join(os.path.expanduser("~"), "Downloads", "VyaparBill"))
     app = App.get_running_app()
     fallback_base = app.user_data_dir if (app and getattr(app, "user_data_dir", None)) else _APP_DIR
     cands.append(os.path.join(fallback_base, "exports"))
@@ -1997,7 +1669,7 @@ class DashScreen(BoxLayout):
         trial_ok, _t_exp, trial_left = trial_status(db)
 
         if not paid_ok and trial_ok:
-            tp = Panel(bg=(.86, .98, .95, 1), border_col=(.1, .65, .55, 1), orientation="vertical",
+            tp = Panel(bg=(.86, .98, .95, 1), orientation="vertical",
                        size_hint_y=None, height=dp(122), padding=dp(10), spacing=dp(5))
             tp.add_widget(Lbl(text=tr("trial_banner", trial_left, PRO_PRICE_TEXT), font_size=sp(13)))
             tb = Btn(text=tr("upgrade_btn"), background_color=ACCENT_TEAL)
@@ -2005,7 +1677,7 @@ class DashScreen(BoxLayout):
             tp.add_widget(tb)
             g.add_widget(tp)
         elif not app.pro:
-            p = Panel(bg=(1, .93, .75, 1), border_col=(.92, .65, .15, 1), orientation="vertical",
+            p = Panel(bg=(1, .93, .75, 1), orientation="vertical",
                       size_hint_y=None, height=dp(124), padding=dp(10), spacing=dp(5))
             p.add_widget(Lbl(text=tr("free_banner"), font_size=sp(13)))
             b = Btn(text=tr("upgrade_btn"), background_color=AMBER)
@@ -2062,7 +1734,7 @@ class DashScreen(BoxLayout):
 class LineRow(Panel):
     def __init__(self, owner, d=None, **kw):
         super().__init__(orientation="vertical", size_hint_y=None, height=dp(250), padding=dp(8), spacing=dp(4),
-                         bg=(.94, .95, 1, 1), border_col=(.82, .85, .95, 1), **kw)
+                         bg=(.93, .94, 1, 1), **kw)
         d = d or {}
         self.owner, self._lock, self.item_id = owner, False, d.get("item_id")
         self.name = TI(hint_text=tr("item_name"), text=d.get("name", ""))
@@ -2205,8 +1877,7 @@ class BillScreen(BoxLayout):
         g.add_widget(self.extra)
         g.add_widget(self.mode)
         if eb:
-            g.add_widget(Lbl(text=tr("edit_pay_note"),
-                             size_hint_y=None, height=dp(44), font_size=sp(12)))
+            g.add_widget(Lbl(text=tr("edit_pay_note"), size_hint_y=None, height=dp(44), font_size=sp(12)))
         else:
             g.add_widget(self.paid)
         self.paid.bind(text=lambda *a: self.totals())
@@ -2239,8 +1910,7 @@ class BillScreen(BoxLayout):
             return self.app.upsell("GST Invoice / Estimate / Challan")
         if self.kind_key() == "GST Invoice" and not self.firm["gst_on"]:
             self.kind.text = self.last_kind
-            return msg("GST Invoice", "GST is not enabled for this firm. Enable it in Manage Firms." if LANG == "en"
-                       else "इस फर्म में जीएसटी सक्रिय नहीं है। फर्म प्रबंधन में जाकर इसे सक्रिय करें।")
+            return msg("GST Invoice", "GST is not enabled for this firm. Enable it in Manage Firms.")
         self.last_kind = text
         if not self.edit_bid:
             _, _, next_no = get_next_bill_info(self.app.db, self.firm, self.kind_key())
@@ -2931,7 +2601,7 @@ class LicScreen(BoxLayout):
             a = Btn(text="ACTIVATE" if not paid_ok else "RENEW (+%d Months)" % LICENSE_MONTHS, background_color=GREEN, height=dp(50))
             a.bind(on_release=lambda *x: self.activate())
             g.add_widget(a)
-            g.add_widget(Lbl(text="Offer: [s][color=#c0392b]%s[/color][/s] -> [b][color=#0f766e]%s[/color][/b] — Hurry!" % (
+            g.add_widget(Lbl(text="Offer: [s][color=#c0392b]%s[/color][/s] -> [b][color=#0f766e]%s[/color][/b] - Hurry!" % (
                 PRO_ORIGINAL_PRICE_TEXT, PRO_PRICE_TEXT), size_hint_y=None, height=dp(36)))
             b = Btn(text=tr("buy_key"), background_color=GREEN)
             b.bind(on_release=lambda *x: app.buy())
@@ -2974,20 +2644,11 @@ class VyaparApp(App):
     title = APP_NAME
 
     def build(self):
-        global LANG
         Window.clearcolor = BG_SOFT
         Window.softinput_mode = "below_target"
         os.makedirs(self.user_data_dir, exist_ok=True)
         self.db = DB(os.path.join(self.user_data_dir, "vyaparbill.db"))
 
-        f_local = find_unicode_font(self.user_data_dir)
-        if f_local:
-            register_hindi_font(f_local)
-        else:
-            ensure_hindi_font(self.user_data_dir, on_ready=self._on_font_downloaded)
-
-        LANG = self.db.get("lang", "en") or "en"
-        # Initialize trial start date on first launch
         trial_status(self.db)
         self.pro = license_status(self.db)[0]
         fid = int(self.db.get("firm", 0) or 0)
@@ -2999,12 +2660,9 @@ class VyaparApp(App):
         self.mb = Btn(text=tr("menu"), size_hint_x=None, width=dp(68), background_color=(1, 1, 1, .22))
         self.mb.bind(on_release=lambda *a: self.drawer())
         self.ttl = Lbl(text=APP_NAME, color=(1, 1, 1, 1), font_size=sp(16))
-        self.lang_btn = Btn(text="हिन्दी" if LANG == "en" else "EN", size_hint_x=None, width=dp(64),
-                            height=dp(36), pos_hint={"center_y": .5}, background_color=ACCENT_TEAL)
-        self.lang_btn.bind(on_release=lambda *a: self.toggle_lang())
-        self.badge = Btn(text="", size_hint_x=None, width=dp(66), height=dp(36), pos_hint={"center_y": .5})
+        self.badge = Btn(text="", size_hint_x=None, width=dp(78), height=dp(36), pos_hint={"center_y": .5})
         self.badge.bind(on_release=lambda *a: self.show("lic"))
-        for w in (self.mb, self.ttl, self.lang_btn, self.badge):
+        for w in (self.mb, self.ttl, self.badge):
             bar.add_widget(w)
         self.body = BoxLayout()
         root.add_widget(bar)
@@ -3014,14 +2672,11 @@ class VyaparApp(App):
         if platform == "android":
             try:
                 from android.permissions import request_permissions, Permission
-                perms = [Permission.WRITE_EXTERNAL_STORAGE, Permission.READ_EXTERNAL_STORAGE]
-                if hasattr(Permission, "MANAGE_EXTERNAL_STORAGE"):
-                    perms.append(Permission.MANAGE_EXTERNAL_STORAGE)
-                request_permissions(perms)
+                request_permissions([Permission.WRITE_EXTERNAL_STORAGE, Permission.READ_EXTERNAL_STORAGE])
             except Exception:
                 pass
         Clock.schedule_once(lambda dt: self.show("dash"), 0)
-        Clock.schedule_once(lambda dt: self.maybe_show_daily_offer(), 0.4)
+        Clock.schedule_once(lambda dt: self.maybe_show_daily_offer(), 0.5)
         return root
 
     def maybe_show_daily_offer(self):
@@ -3047,32 +2702,6 @@ class VyaparApp(App):
         buy_b.bind(on_release=lambda *a: (p.dismiss(), self.buy()))
         key_b.bind(on_release=lambda *a: (p.dismiss(), self.show("lic")))
         lat_b.bind(on_release=p.dismiss)
-
-    def _on_font_downloaded(self, font_path):
-        def apply_ui(dt):
-            if register_hindi_font(font_path):
-                self.mb.font_name = ACTIVE_FONT_NAME
-                self.ttl.font_name = ACTIVE_FONT_NAME
-                self.lang_btn.font_name = ACTIVE_FONT_NAME
-                self.badge.font_name = ACTIVE_FONT_NAME
-                self.show(self.cur)
-        Clock.schedule_once(apply_ui, 0)
-
-    def toggle_lang(self):
-        global LANG
-        new_lang = "hi" if LANG == "en" else "en"
-        if new_lang == "hi" and not UI_FONT:
-            f_check = find_unicode_font(self.user_data_dir)
-            if f_check:
-                register_hindi_font(f_check)
-            else:
-                ensure_hindi_font(self.user_data_dir, on_ready=self._on_font_downloaded)
-                msg(STRINGS["en"]["font_missing_title"], STRINGS["en"]["font_missing_msg"], 290)
-        LANG = new_lang
-        self.db.set("lang", LANG)
-        self.mb.text = tr("menu")
-        self.lang_btn.text = "हिन्दी" if LANG == "en" else "EN"
-        self.show(self.cur)
 
     def firm(self):
         return self.db.row("SELECT * FROM firms WHERE id=?", (self.firm_id,))
@@ -3443,10 +3072,11 @@ class VyaparApp(App):
             return self.upsell("80mm Thermal Print")
         try:
             path = self.pdf(bid, thermal)
+            display_path = copy_to_android_downloads(path, os.path.basename(path))
         except Exception as e:
             return msg("PDF Error", str(e), 300)
         box = BoxLayout(orientation="vertical", spacing=dp(6))
-        box.add_widget(Lbl(text="[b]PDF Saved![/b]\n%s" % escape_markup(path), valign="top"))
+        box.add_widget(Lbl(text="[b]PDF Saved in Downloads![/b]\n%s" % escape_markup(display_path), valign="top"))
         o = Btn(text="Open PDF")
         s_pdf = Btn(text=tr("share_btn") + " PDF", background_color=GREEN)
         c = Btn(text=tr("ok"), background_color=GREY)
@@ -3459,13 +3089,13 @@ class VyaparApp(App):
             try:
                 open_file(path, share=False)
             except Exception as e:
-                msg("PDF", "File saved at:\n%s\n(%s)" % (path, e), 320)
+                msg("PDF", "File saved at:\n%s\n(%s)" % (display_path, e), 320)
 
         def shr_p(*a):
             try:
                 open_file(path, share=True)
             except Exception as e:
-                msg("Share PDF", "File saved at:\n%s\n(%s)" % (path, e), 320)
+                msg("Share PDF", "File saved at:\n%s\n(%s)" % (display_path, e), 320)
 
         o.bind(on_release=opn)
         s_pdf.bind(on_release=shr_p)
